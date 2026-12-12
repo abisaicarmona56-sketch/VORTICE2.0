@@ -450,6 +450,15 @@
         .pestana > .gastos-section:first-child,
         .pestana > .inventory-section:first-child { margin-top: 0; }
 
+        /* Insumos */
+        .insumos-grupo { margin: 22px 0 10px; color: var(--color5); border-bottom: 2px solid var(--color3); padding-bottom: 6px; font-size: 1.05rem; }
+        .insumos-nota { background: #fff7e0; border: 1px solid #e0b84a; border-radius: 6px; padding: 10px 14px; margin-bottom: 12px; font-size: 0.9rem; }
+        .insumos-nota.error { background: #fdeeee; border-color: var(--danger); color: var(--danger); font-weight: bold; }
+        .inventory-detalle { font-size: 0.78rem; color: var(--color4); margin-top: -6px; }
+        .insumo-inputs { flex-wrap: wrap; }
+        .insumo-inputs input { flex: 1 1 100%; min-width: 0; box-sizing: border-box; }
+        .insumo-inputs button { flex: 1; white-space: nowrap; }
+
         /* Stock bajo */
         .inventory-card.bajo { border: 2px solid var(--danger); background: #fdeeee; }
         .inventory-card.bajo .inventory-count { color: var(--danger); }
@@ -526,6 +535,7 @@
         <button class="btn-pestana" id="tab-venta" onclick="mostrarPestana('venta')">🛒 Venta</button>
         <button class="btn-pestana" id="tab-caja" onclick="mostrarPestana('caja')">💰 Caja</button>
         <button class="btn-pestana" id="tab-inventario" onclick="mostrarPestana('inventario')">📦 Inventario <span id="avisoInventarioTab"></span></button>
+        <button class="btn-pestana" id="tab-insumos" onclick="mostrarPestana('insumos')">🥤 Insumos <span id="avisoInsumosTab"></span></button>
     </nav>
 
     <!-- ===== PESTAÑA: VENTA ===== -->
@@ -750,6 +760,13 @@
                         <select id="frappeLecheSelect">
                             <option value="Entera">Entera (+$0)</option>
                             <option value="Deslactosada">Deslactosada (+$5)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Crema batida</label>
+                        <select id="frappeCremaSelect">
+                            <option value="Con crema batida">Con crema batida</option>
+                            <option value="Sin crema batida">Sin crema batida</option>
                         </select>
                     </div>
                     <div class="form-group">
@@ -1009,6 +1026,21 @@
             </div>
         </div>
     </section>
+
+    <!-- ===== PESTAÑA: INSUMOS (vasos, tapas, popotes, charolas...) ===== -->
+    <section class="pestana" id="pestana-insumos">
+        <div class="inventory-section" style="margin-top:0;">
+            <div class="inventory-header">
+                <h2>🥤 Insumos</h2>
+                <button class="btn-sync" onclick="cargarInventarioNube()">🔄 Sincronizar</button>
+            </div>
+            <p style="margin-top:0; font-size:0.9rem;">
+                Se descuentan solos con cada venta. Cuando un insumo llega a <strong>20 o menos</strong> se avisa al gerente por correo.
+                <strong>Ajustar</strong> cambia el total; <strong>➕ Sumar</strong> agrega lo que acabas de recibir.
+            </p>
+            <div id="insumosContenido"></div>
+        </div>
+    </section>
 </div>
 
 <!-- ============================================================== -->
@@ -1219,6 +1251,58 @@
         bolsasHelado: 1   // bolsas
     };
 
+    // ===== INSUMOS (vasos, tapas, popotes...) =====
+    // Cuánto se descuenta de cada uno por producto está en insumosDelProducto().
+    // El aviso al gerente por correo a los 20 lo manda el Apps Script (UMBRAL_AVISO_INSUMOS).
+    const INSUMOS = [
+        { clave: "vasoPlastico14", nombre: "Vaso de plástico 14 oz", detalle: "Frappé y café frío chicos", unidad: "vasos", grupo: "🥤 Bebidas frías (Frappé y café frío)" },
+        { clave: "vasoPlastico16", nombre: "Vaso de plástico 16 oz", detalle: "Frappé y café frío grandes", unidad: "vasos", grupo: "🥤 Bebidas frías (Frappé y café frío)" },
+        { clave: "popote", nombre: "Popotes", detalle: "Todas las bebidas frías", unidad: "piezas", grupo: "🥤 Bebidas frías (Frappé y café frío)" },
+        { clave: "tapaPlana", nombre: "Tapa plana", detalle: "Frappé sin crema y café frío", unidad: "tapas", grupo: "🥤 Bebidas frías (Frappé y café frío)" },
+        { clave: "tapaDomo", nombre: "Tapa domo", detalle: "Frappé con crema batida", unidad: "tapas", grupo: "🥤 Bebidas frías (Frappé y café frío)" },
+        { clave: "vasoCafe12", nombre: "Vaso de café 12 oz", detalle: "Café caliente chico", unidad: "vasos", grupo: "☕ Café caliente" },
+        { clave: "vasoCafe16", nombre: "Vaso de café 16 oz", detalle: "Café caliente grande", unidad: "vasos", grupo: "☕ Café caliente" },
+        { clave: "tapaCafe", nombre: "Tapa de café", detalle: "Café caliente", unidad: "tapas", grupo: "☕ Café caliente" },
+        { clave: "fajilla", nombre: "Fajilla de café", detalle: "Café caliente", unidad: "piezas", grupo: "☕ Café caliente" },
+        { clave: "vasoVortice", nombre: "Vaso de cartón Vórtice", detalle: "Vórtice original y baby", unidad: "vasos", grupo: "🍨 Vórtice, Sundae y charolas" },
+        { clave: "vasoSundae", nombre: "Vaso para sundae", detalle: "Sundae clásico y especial", unidad: "vasos", grupo: "🍨 Vórtice, Sundae y charolas" },
+        { clave: "charolaCroissantCookie", nombre: "Charola croissant y cookie", detalle: "Ice Croissant y Cookie Sandwich", unidad: "charolas", grupo: "🍨 Vórtice, Sundae y charolas" }
+    ];
+
+    // Cuánto consume UNA pieza de cada producto (el carrito lo multiplica por la cantidad)
+    // d = { tamano, crema, frio, vasoExtra }
+    function insumosDelProducto(prod, d) {
+        const u = {};
+        const suma = (clave, n = 1) => { u[clave] = (u[clave] || 0) + n; };
+
+        if (prod === "Vórtice") {
+            suma("vasoVortice");
+            if (d.vasoExtra) suma("vasoVortice");
+        } else if (prod === "Sundae") {
+            suma("vasoSundae");
+            if (d.vasoExtra) suma("vasoSundae");
+        } else if (prod === "Ice Croissant" || prod === "Cookie Sandwich") {
+            suma("charolaCroissantCookie");
+        } else if (prod === "Frappé") {
+            suma(d.tamano === "Grande" ? "vasoPlastico16" : "vasoPlastico14");
+            suma("popote");
+            suma(d.crema ? "tapaDomo" : "tapaPlana");
+        } else if (prod === "Café") {
+            if (d.frio) {
+                // Café frío: mismo vaso, popote y tapa plana que el Frappé
+                suma(d.tamano === "Grande" ? "vasoPlastico16" : "vasoPlastico14");
+                suma("popote");
+                suma("tapaPlana");
+            } else {
+                suma(d.tamano === "Grande" ? "vasoCafe16" : "vasoCafe12");
+                suma("tapaCafe");
+                suma("fajilla");
+            }
+        }
+        // Cono, Galletas de temporada y Bebidas embotelladas no usan insumos
+        return u;
+    }
+
     // Cada cuánto se revisan las comandas compartidas (milisegundos)
     const INTERVALO_COMANDAS = 10000;
 
@@ -1228,6 +1312,10 @@
     let stockCroissants = 0;
     let stockBolsasHelado = 0;
     let inventarioCargado = false;
+    let stockInsumos = {};
+    let insumosDisponibles = false;   // false si el Apps Script todavía no es la versión con insumos
+    let umbralInsumos = 20;
+    let correoGerenteOk = null;       // null = no se sabe
 
     let productoActual = "";
     let comandas = [];
@@ -1540,10 +1628,21 @@
             stockCroissants = parseInt(data.croissants ?? data.croissant ?? data.panMuerto) || 0;
             stockBolsasHelado = parseInt(data.bolsasHelado) || 0;
             inventarioCargado = true;
+            if (data.insumos && typeof data.insumos === "object") {
+                stockInsumos = data.insumos;
+                insumosDisponibles = true;
+                umbralInsumos = Number(data.umbralInsumos) || 20;
+                correoGerenteOk = data.correoGerenteConfigurado === undefined ? null : !!data.correoGerenteConfigurado;
+            } else {
+                insumosDisponibles = false;
+            }
             renderStock();
+            renderInsumos();
         } catch (e) {
             console.error("Error al obtener inventario", e);
             inventarioCargado = false;
+            insumosDisponibles = false;
+            renderInsumos();
             ["stockVorticeDisplay", "stockCookieDisplay", "stockCroissantDisplay", "stockBolsasHeladoDisplay"]
                 .forEach(id => document.getElementById(id).textContent = "⚠️ Sin conexión");
         }
@@ -1573,6 +1672,93 @@
         });
         const cuantosBajos = productosConStockBajo().length;
         document.getElementById("avisoInventarioTab").textContent = cuantosBajos ? `⚠️ ${cuantosBajos}` : "";
+    }
+
+    // Dibuja la pestaña Insumos
+    function renderInsumos() {
+        const cont = document.getElementById("insumosContenido");
+        const insignia = document.getElementById("avisoInsumosTab");
+
+        if (!insumosDisponibles) {
+            cont.innerHTML = `<div class="insumos-nota error">⚠️ No se pudo leer el inventario de insumos.
+                Revisa la conexión y presiona "🔄 Sincronizar". Si acabas de actualizar la página, falta pegar el Apps Script nuevo.</div>`;
+            insignia.textContent = "";
+            return;
+        }
+
+        // Conserva lo que estaban escribiendo en las casillas
+        const escrito = {};
+        cont.querySelectorAll("input[data-insumo]").forEach(i => { escrito[i.dataset.insumo] = i.value; });
+
+        let html = "";
+        if (correoGerenteOk === false) {
+            html += `<div class="insumos-nota">📧 Todavía no hay correo del gerente configurado, así que no se mandarán avisos.
+                Agrega la propiedad <strong>CORREO_GERENTE</strong> en el Apps Script.</div>`;
+        }
+
+        let bajos = 0;
+        let grupoActual = "";
+        INSUMOS.forEach(ins => {
+            if (ins.grupo !== grupoActual) {
+                if (grupoActual) html += `</div>`;
+                grupoActual = ins.grupo;
+                html += `<h3 class="insumos-grupo">${ins.grupo}</h3><div class="inventory-grid">`;
+            }
+            const cantidad = Number(stockInsumos[ins.clave]) || 0;
+            const bajo = cantidad <= umbralInsumos;
+            if (bajo) bajos++;
+            html += `
+                <div class="inventory-card ${bajo ? "bajo" : ""}">
+                    <h3>${ins.nombre}</h3>
+                    <div class="inventory-detalle">${ins.detalle}</div>
+                    <div class="inventory-count">${cantidad} ${ins.unidad}</div>
+                    ${bajo ? `<div class="aviso-stock">⚠️ Quedan pocos (${umbralInsumos} o menos)</div>` : ""}
+                    <div class="inventory-inputs insumo-inputs">
+                        <input type="number" min="0" step="1" id="inputInsumo_${ins.clave}" data-insumo="${ins.clave}" placeholder="Cantidad">
+                        <button class="btn-update" onclick="ajustarInsumo('${ins.clave}', 'fijar')" title="Cambia el total por esta cantidad">Ajustar</button>
+                        <button class="btn-update" onclick="ajustarInsumo('${ins.clave}', 'sumar')" title="Suma esta cantidad a lo que ya hay">➕ Sumar</button>
+                    </div>
+                </div>`;
+        });
+        html += `</div>`;
+        cont.innerHTML = html;
+
+        Object.keys(escrito).forEach(clave => {
+            const input = document.getElementById(`inputInsumo_${clave}`);
+            if (input) input.value = escrito[clave];
+        });
+        insignia.textContent = bajos ? `⚠️ ${bajos}` : "";
+    }
+
+    async function ajustarInsumo(clave, modo) {
+        const input = document.getElementById(`inputInsumo_${clave}`);
+        const valor = parseFloat(input.value);
+        if (isNaN(valor) || valor < 0) {
+            alert("Escribe una cantidad válida (0 o más).");
+            input.focus();
+            return;
+        }
+        try {
+            const data = await llamarServidor({ accion: "actualizarInsumo", insumo: clave, valor: valor, modo: modo }, "POST");
+            if (data.stock === undefined) throw new Error("el Apps Script todavía no es la versión con insumos");
+            stockInsumos[clave] = Number(data.stock);
+            insumosDisponibles = true;
+            input.value = "";
+            renderInsumos();
+        } catch (e) {
+            alert("❌ No se pudo actualizar el insumo: " + e.message);
+        }
+    }
+
+    // Suma los insumos de todos los productos de la orden
+    function insumosDelCarrito() {
+        const total = {};
+        carrito.forEach(item => {
+            Object.keys(item.insumos || {}).forEach(clave => {
+                total[clave] = (total[clave] || 0) + item.insumos[clave];
+            });
+        });
+        return total;
     }
 
     // Lista de productos con stock bajo, para avisar después de cobrar
@@ -1773,6 +1959,7 @@
 
         let precio = 0;
         let precioBase = 0; // precio del producto sin extras (lo que cubre un canje)
+        let datosInsumos = {}; // lo que se eligió y afecta qué insumos se gastan
         let saborBase = variante;
         let tamano = "N/A";
         let fruta = "N/A";
@@ -1787,6 +1974,7 @@
             const top = document.getElementById("vorticeToppingSelect").value;
             const topExtra = document.getElementById("vorticeExtraToppingSelect").value;
             const vasoExtra = document.getElementById("vorticeVasoExtraSelect").value;
+            datosInsumos = { vasoExtra: vasoExtra === "Con Vaso Extra" };
 
             let detalles = [];
 
@@ -1843,6 +2031,7 @@
             let topExtra = document.getElementById("sundaeToppingSelect").value;
             let extraFruta = document.getElementById("sundaeExtraFrutaSelect").value;
             let vasoExtra = document.getElementById("sundaeVasoExtraSelect").value;
+            datosInsumos = { vasoExtra: vasoExtra === "Con Vaso Extra" };
             let extrasArray = [];
 
             precio += RECARGO_HELADO.sundae[heladoSundae];
@@ -1905,6 +2094,8 @@
             const leche = document.getElementById("frappeLecheSelect").value;
             const heladoExtra = document.getElementById("frappeHeladoSelect").value;
             const shot = document.getElementById("frappeShotSelect").value;
+            const crema = document.getElementById("frappeCremaSelect").value;
+            datosInsumos = { tamano: tamano, crema: crema === "Con crema batida" };
             precio = precioBase = CATALOGO[prod][variante][tamano];
             saborBase = variante;
 
@@ -1915,6 +2106,8 @@
             } else {
                 detallesExtras.push(`Leche ${leche}`);
             }
+
+            detallesExtras.push(crema);
 
             if (heladoExtra === "Con Helado Suave") {
                 precio += 15;
@@ -1931,6 +2124,7 @@
             const temp = document.getElementById("cafeTemperaturaSelect").value;
             const leche = document.getElementById("cafeLecheSelect").value;
             const shot = document.getElementById("cafeShotSelect").value;
+            datosInsumos = { tamano: tamano, frio: temp.indexOf("Frío") === 0 };
 
             precio = precioBase = CATALOGO[prod][variante][tamano];
             saborBase = variante;
@@ -1953,7 +2147,12 @@
             precio = precioBase = CATALOGO[prod][variante];
         }
 
+        const insumosPorPieza = insumosDelProducto(prod, datosInsumos);
+        const insumosItem = {};
+        Object.keys(insumosPorPieza).forEach(clave => { insumosItem[clave] = insumosPorPieza[clave] * cantidad; });
+
         carrito.push({
+            insumos: insumosItem,
             producto: prod,
             sabor_base: saborBase,
             tamano: tamano,
@@ -2301,7 +2500,8 @@
                 reqVortices: reqVortices,
                 reqGalletas: reqGalletas,
                 reqCroissants: reqCroissants,
-                reqPanMuerto: reqCroissants
+                reqPanMuerto: reqCroissants,
+                insumos: insumosDelCarrito()
             }
         };
 
@@ -2324,6 +2524,19 @@
 
                 const bajos = productosConStockBajo();
                 if (bajos.length) mensaje += `\n\n⚠️ STOCK BAJO:\n- ${bajos.join("\n- ")}`;
+
+                if (Array.isArray(data.insumosNuevosBajos) && data.insumosNuevosBajos.length) {
+                    mensaje += `\n\n⚠️ INSUMOS POR ACABARSE:\n- ` +
+                        data.insumosNuevosBajos.map(i => `${i.nombre}: quedan ${i.stock}`).join("\n- ");
+                    if (data.avisoGerente && data.avisoGerente.enviado) {
+                        mensaje += `\n📧 Ya se avisó al gerente por correo.`;
+                    } else if (data.avisoGerente && data.avisoGerente.motivo) {
+                        mensaje += `\n⚠️ No se avisó al gerente: ${data.avisoGerente.motivo}`;
+                    }
+                }
+                if (data.insumosError) {
+                    mensaje += `\n\n⚠️ Los insumos de esta venta no se descontaron: ${data.insumosError}`;
+                }
                 alert(mensaje);
             } else {
                 alert("❌ Error en el servidor: " + data.message);
@@ -2437,7 +2650,7 @@
                     const partes = String(it.toppingExtra).split(" / ");
                     partes.forEach(parte => {
                         const p = escaparHTML(parte);
-                        const esCritico = p.includes("Deslactosada") || p.includes("Sin Helado") || p.includes("Vaso Extra") || p.includes("Shot Extra") || p.includes("Sin untado");
+                        const esCritico = p.includes("Deslactosada") || p.includes("Sin Helado") || p.includes("Vaso Extra") || p.includes("Shot Extra") || p.includes("Sin untado") || p.includes("Sin crema");
                         const esTaro = p.includes(HELADOS.temporada1) || p.includes(HELADOS.temporada3);
 
                         if (esTaro) {

@@ -8,6 +8,12 @@
  *      · una pestaña de ventas por semana (lunes a domingo), ej. "Semana 2 (07-13 Dic)"
  *      · una pestaña "Gastos" con todos los gastos del mes
  *
+ * Insumos (vasos, tapas, popotes, charolas, fajillas): la hoja "Insumos" del archivo
+ * maestro. Cada venta los descuenta según el producto. Cuando un insumo llega a 20 o
+ * menos se manda un correo al gerente (una sola vez hasta que se vuelva a surtir).
+ * Para recibir los correos, agrega la propiedad CORREO_GERENTE en las propiedades del
+ * script y ejecuta una vez probarAvisoGerente para autorizar el envío.
+ *
  * En el archivo maestro también viven:
  *      · "Comandas": pedidos en preparación, compartidos entre todos los dispositivos
  *      · "Clientes": tarjeta de lealtad (beta) por número de teléfono
@@ -26,6 +32,26 @@ const ZONA_HORARIA = "America/Mexico_City";
 const PREFIJO_ARCHIVO = "Vórtice - ";
 const HOJA_COMANDAS = "Comandas";
 const HOJA_CLIENTES = "Clientes";
+const HOJA_INSUMOS = "Insumos";
+// Cuando un insumo llega a esta cantidad (o menos) se avisa al gerente por correo
+const UMBRAL_AVISO_INSUMOS = 20;
+
+// Insumos que se descuentan automáticamente con cada venta (la página manda "clave: cantidad")
+const INSUMOS_CATALOGO = [
+  { clave: "vasoPlastico14", nombre: "Vaso de plástico 14 oz" },
+  { clave: "vasoPlastico16", nombre: "Vaso de plástico 16 oz" },
+  { clave: "popote", nombre: "Popotes" },
+  { clave: "tapaPlana", nombre: "Tapa plana" },
+  { clave: "tapaDomo", nombre: "Tapa domo" },
+  { clave: "vasoCafe12", nombre: "Vaso de café 12 oz" },
+  { clave: "vasoCafe16", nombre: "Vaso de café 16 oz" },
+  { clave: "tapaCafe", nombre: "Tapa de café" },
+  { clave: "fajilla", nombre: "Fajilla de café" },
+  { clave: "vasoVortice", nombre: "Vaso de cartón Vórtice" },
+  { clave: "charolaCroissantCookie", nombre: "Charola croissant y cookie" },
+  { clave: "vasoSundae", nombre: "Vaso para sundae" }
+];
+const ENCABEZADOS_INSUMOS = ["Clave", "Insumo", "Stock", "Avisado al gerente"];
 const HOJA_RESUMEN = "📊 Resumen";
 
 // Tarjeta de lealtad (beta): puntos que gana el cliente por cada compra pagada
@@ -403,6 +429,13 @@ function doGet(e) {
     if (inventario.hasOwnProperty(clave)) inventario[clave] = parseFloat(datosInv[i][1]) || 0;
   }
   inventario.croissants = inventario.panMuerto; // la fila "panMuerto" guarda los croissants
+
+  // Insumos (vasos, tapas, etc.)
+  const insumos = {};
+  leerInsumos(obtenerHojaInsumos(maestro)).forEach(f => { insumos[f.clave] = f.stock; });
+  inventario.insumos = insumos;
+  inventario.umbralInsumos = UMBRAL_AVISO_INSUMOS;
+  inventario.correoGerenteConfigurado = !!PropertiesService.getScriptProperties().getProperty("CORREO_GERENTE");
   return responderJSON(inventario);
 }
 
@@ -430,6 +463,18 @@ function doPost(e) {
       }
       actualizarStockDirecto(maestro, rawData.tipo, stock);
       return responderJSON({ status: "success" });
+    }
+
+    // ACCIÓN: AJUSTAR UN INSUMO (fijar la cantidad o sumar una entrada de mercancía)
+    if (rawData.accion === "actualizarInsumo") {
+      const valor = Number(rawData.valor);
+      const modo = rawData.modo === "sumar" ? "sumar" : "fijar";
+      if (!isFinite(valor) || valor < 0 || valor > 1000000) {
+        return responderJSON({ status: "error", message: "Cantidad inválida." });
+      }
+      const r = actualizarInsumo(maestro, String(rawData.insumo || ""), Math.round(valor), modo);
+      if (r.error) return responderJSON({ status: "error", message: r.error });
+      return responderJSON({ status: "success", stock: r.stock });
     }
 
     // ACCIÓN: CAMBIAR ESTADO DE UNA COMANDA (listo / entregado)
@@ -523,6 +568,16 @@ function doPost(e) {
       descontarStock(maestro, rawData.descuentoInventario);
     }
 
+    // Insumos (vasos, tapas, popotes...). Si algo falla aquí la venta ya quedó guardada,
+    // así que el error solo se reporta y nunca se pierde la venta.
+    let infoInsumos = { nuevosBajos: [], avisoGerente: { enviado: false, motivo: "" }, error: "" };
+    try {
+      const consumo = rawData.descuentoInventario ? rawData.descuentoInventario.insumos : null;
+      infoInsumos = Object.assign(infoInsumos, descontarInsumos(maestro, consumo));
+    } catch (errInsumos) {
+      infoInsumos.error = String(errInsumos);
+    }
+
     // Tarjeta de lealtad: descontar canje y sumar puntos de la compra
     let puntosCliente = null;
     if (telefono) {
@@ -534,7 +589,14 @@ function doPost(e) {
     // Comanda compartida para la pantalla de preparación
     agregarComanda(nuevoIdVenta, fechaHoraCompleta, nombreFinal, items);
 
-    return responderJSON({ status: "success", numOrden: nuevoIdVenta, puntosCliente: puntosCliente });
+    return responderJSON({
+      status: "success",
+      numOrden: nuevoIdVenta,
+      puntosCliente: puntosCliente,
+      insumosNuevosBajos: infoInsumos.nuevosBajos,
+      avisoGerente: infoInsumos.avisoGerente,
+      insumosError: infoInsumos.error
+    });
 
   } catch (err) {
     return responderJSON({ status: "error", message: err.toString() });
@@ -594,6 +656,129 @@ function inicializarHojaInventario(ss) {
   hoja.appendRow(["panMuerto", 0]);
   hoja.appendRow(["bolsasHelado", 0]);
   return hoja;
+}
+
+// ======================================================================
+// INSUMOS (hoja "Insumos" del archivo maestro)
+// ======================================================================
+
+/** Devuelve la hoja Insumos; la crea y agrega los insumos que falten (con stock 0) */
+function obtenerHojaInsumos(ss) {
+  let hoja = ss.getSheetByName(HOJA_INSUMOS);
+  if (!hoja) {
+    try {
+      hoja = ss.insertSheet(HOJA_INSUMOS);
+      hoja.getRange(1, 1, 1, ENCABEZADOS_INSUMOS.length).setValues([ENCABEZADOS_INSUMOS]).setFontWeight("bold");
+      hoja.setFrozenRows(1);
+    } catch (e) {
+      hoja = ss.getSheetByName(HOJA_INSUMOS); // otro dispositivo la creó al mismo tiempo
+      if (!hoja) throw e;
+    }
+  }
+  const existentes = leerInsumos(hoja).map(f => f.clave);
+  INSUMOS_CATALOGO.forEach(ins => {
+    if (existentes.indexOf(ins.clave) === -1) hoja.appendRow([ins.clave, ins.nombre, 0, "no"]);
+  });
+  return hoja;
+}
+
+function leerInsumos(hoja) {
+  if (hoja.getLastRow() <= 1) return [];
+  return hoja.getRange(2, 1, hoja.getLastRow() - 1, ENCABEZADOS_INSUMOS.length).getValues()
+    .map((f, i) => {
+      const avisado = String(f[3]).trim().toLowerCase();
+      return {
+        fila: i + 2,
+        clave: String(f[0]).trim(),
+        nombre: String(f[1]),
+        stock: Number(f[2]) || 0,
+        avisado: avisado === "sí" || avisado === "si"
+      };
+    })
+    .filter(f => f.clave !== "");
+}
+
+/**
+ * Descuenta los insumos de una venta. `consumo` es { clave: cantidad }.
+ * Lee la hoja una vez y la escribe una vez (se ejecuta con el candado tomado).
+ * Devuelve los insumos que acaban de llegar al mínimo y el resultado del aviso al gerente.
+ */
+function descontarInsumos(ss, consumo) {
+  const resultado = { nuevosBajos: [], avisoGerente: { enviado: false, motivo: "" } };
+  if (!consumo || typeof consumo !== "object") return resultado;
+
+  const hoja = obtenerHojaInsumos(ss);
+  const filas = leerInsumos(hoja);
+  if (filas.length === 0) return resultado;
+
+  let huboCambios = false;
+  filas.forEach(f => {
+    const n = Math.floor(Number(consumo[f.clave]));
+    if (!isFinite(n) || n <= 0) return;
+    huboCambios = true;
+    f.stock = Math.max(0, f.stock - Math.min(n, 1000));
+    if (f.stock <= UMBRAL_AVISO_INSUMOS && !f.avisado) {
+      f.avisado = true;
+      f.recienBajo = true;
+      resultado.nuevosBajos.push({ clave: f.clave, nombre: f.nombre, stock: f.stock });
+    }
+  });
+  if (!huboCambios) return resultado;
+
+  hoja.getRange(2, 3, filas.length, 2).setValues(filas.map(f => [f.stock, f.avisado ? "sí" : "no"]));
+
+  if (resultado.nuevosBajos.length > 0) {
+    resultado.avisoGerente = enviarAvisoInsumos(resultado.nuevosBajos, ss.getUrl());
+    // Si el correo falló, se vuelve a intentar con la siguiente venta
+    if (!resultado.avisoGerente.enviado && resultado.avisoGerente.reintentar) {
+      filas.filter(f => f.recienBajo).forEach(f => hoja.getRange(f.fila, 4).setValue("no"));
+    }
+  }
+  return resultado;
+}
+
+/** Fija o suma la cantidad de un insumo. Re-arma el aviso al gerente. */
+function actualizarInsumo(ss, clave, valor, modo) {
+  const hoja = obtenerHojaInsumos(ss);
+  const f = leerInsumos(hoja).filter(x => x.clave === clave)[0];
+  if (!f) return { error: "Insumo desconocido." };
+  const nuevo = modo === "sumar" ? f.stock + valor : valor;
+  hoja.getRange(f.fila, 3, 1, 2).setValues([[nuevo, "no"]]);
+  return { stock: nuevo };
+}
+
+/** Manda el correo al gerente. Nunca lanza error: la venta no debe fallar por esto. */
+function enviarAvisoInsumos(lista, urlHoja) {
+  const correo = PropertiesService.getScriptProperties().getProperty("CORREO_GERENTE");
+  if (!correo) {
+    return {
+      enviado: false,
+      reintentar: false,
+      motivo: "Falta configurar CORREO_GERENTE en las propiedades del Apps Script."
+    };
+  }
+  try {
+    const lineas = lista.map(i => `• ${i.nombre}: quedan ${i.stock}`).join("\n");
+    MailApp.sendEmail(
+      correo,
+      `⚠️ Vórtice: insumos por acabarse (${lista.length})`,
+      `Estos insumos llegaron a ${UMBRAL_AVISO_INSUMOS} o menos:\n\n${lineas}\n\n` +
+      `Hay que surtirlos pronto.\n` + (urlHoja ? `Inventario: ${urlHoja}\n` : "") +
+      `\n(Mensaje automático del punto de venta. Solo se avisa una vez por insumo hasta que se vuelva a surtir.)`
+    );
+    return { enviado: true, reintentar: false, motivo: "" };
+  } catch (e) {
+    return { enviado: false, reintentar: true, motivo: "No se pudo enviar el correo: " + e };
+  }
+}
+
+/** Ejecútala desde el editor (después de poner CORREO_GERENTE) para autorizar y probar el correo */
+function probarAvisoGerente() {
+  const r = enviarAvisoInsumos(
+    [{ nombre: "Prueba: este es solo un correo de prueba", stock: UMBRAL_AVISO_INSUMOS }],
+    SpreadsheetApp.getActiveSpreadsheet().getUrl()
+  );
+  Logger.log(r.enviado ? "Correo de prueba enviado al gerente." : "No se envió: " + r.motivo);
 }
 
 // ======================================================================
