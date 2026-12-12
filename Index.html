@@ -1,0 +1,2012 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Punto de Venta & Comandas KDS - Vórtice</title>
+
+    <!-- ============================================================== -->
+    <!-- 1. ESTILOS VISUALES (CSS)                                      -->
+    <!-- ============================================================== -->
+    <style>
+        :root {
+            --color1: #EDE4D3;
+            --color2: #C9B79C;
+            --color3: #9C7A54;
+            --color4: #6B4F3A;
+            --color5: #3E2E22;
+            --danger: #b73a3a;
+            --success: #2e7d32;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--color1);
+            color: var(--color5);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(62, 46, 34, 0.15);
+            border: 2px solid var(--color2);
+        }
+
+        h1, h2 { 
+            color: var(--color5); 
+            margin-top: 0; 
+            border-bottom: 2px solid var(--color3); 
+            padding-bottom: 10px; 
+        }
+        h2 { font-size: 1.25rem; margin-top: 25px; margin-bottom: 15px; }
+
+        .corte-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            background: var(--color1);
+            border: 1px solid var(--color2);
+            border-radius: 8px;
+            padding: 12px 18px;
+            margin-bottom: 20px;
+        }
+
+        .corte-titulo { font-weight: bold; font-size: 0.95rem; color: var(--color5); }
+
+        .btn-corte {
+            background-color: var(--color4);
+            color: var(--color1);
+            border: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 0.88rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .btn-corte:hover { background-color: var(--color5); }
+
+        .display-corte {
+            font-size: 1.0rem;
+            font-weight: bold;
+            color: var(--color4);
+            margin-left: auto;
+        }
+
+        .display-corte.negativo {
+            color: var(--danger);
+        }
+
+        /* Estilos del apartado Gastos del Día */
+        .gastos-section {
+            background: var(--color1);
+            border: 1px solid var(--color2);
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 25px;
+        }
+
+        .gastos-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .gastos-header h2 {
+            margin: 0;
+            border: none;
+            padding: 0;
+        }
+
+        .gastos-form {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1.2fr auto;
+            gap: 12px;
+            align-items: flex-end;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 768px) {
+            .gastos-form {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .gastos-tabla-wrapper {
+            background: #ffffff;
+            border-radius: 6px;
+            border: 1px solid var(--color2);
+            overflow-x: auto;
+        }
+
+        .gastos-tabla-wrapper table {
+            margin-bottom: 0;
+        }
+
+        .gastos-resumen {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-top: 12px;
+            font-weight: bold;
+            color: var(--color5);
+            font-size: 0.95rem;
+        }
+
+        .catalogo-nav {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .btn-producto-tab {
+            background: var(--color1);
+            color: var(--color5);
+            border: 2px solid var(--color2);
+            padding: 12px 10px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 0.95rem;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        .btn-producto-tab:hover {
+            border-color: var(--color4);
+            background: #fdfaf5;
+        }
+
+        .btn-producto-tab.active {
+            background: var(--color4);
+            color: #ffffff;
+            border-color: var(--color5);
+            box-shadow: 0 3px 8px rgba(62, 46, 34, 0.25);
+        }
+
+        .btn-producto-tab.btn-neutro {
+            border-style: dashed;
+            color: var(--color4);
+        }
+
+        .panel-personalizacion {
+            background: var(--color1);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--color2);
+            margin-bottom: 20px;
+        }
+
+        .grid-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 15px;
+            align-items: flex-end;
+        }
+
+        .form-group { display: flex; flex-direction: column; }
+        label { font-weight: bold; font-size: 0.85em; margin-bottom: 5px; color: var(--color5); }
+        
+        select, input, button { 
+            padding: 9px; 
+            border: 1px solid var(--color3); 
+            border-radius: 6px; 
+            font-size: 0.95rem; 
+            background-color: #ffffff; 
+            color: var(--color5);
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: var(--color4);
+            box-shadow: 0 0 4px rgba(107, 79, 58, 0.4);
+        }
+
+        button { cursor: pointer; font-weight: bold; }
+        button:disabled { opacity: 0.65; cursor: not-allowed; }
+
+        .btn-add { 
+            background-color: var(--color4); 
+            color: var(--color1); 
+            border: none; 
+            padding: 10px; 
+            font-size: 1rem;
+        }
+        .btn-add:hover:not(:disabled) { background-color: var(--color5); }
+        .btn-delete { background-color: var(--danger); color: white; border: none; padding: 5px 10px; border-radius: 4px; }
+       
+        .btn-pay {
+            background-color: var(--color5);
+            color: var(--color1);
+            border: none;
+            font-size: 1.1rem;
+            padding: 12px 20px;
+            border-radius: 6px;
+        }
+        .btn-pay:hover:not(:disabled) { background-color: var(--color4); }
+
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 0.9rem; }
+        th, td { padding: 10px; border-bottom: 1px solid var(--color2); text-align: left; }
+        th { background-color: var(--color4); color: var(--color1); }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+
+        .summary-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--color1);
+            padding: 15px 20px;
+            border-radius: 8px;
+            border: 1px solid var(--color2);
+            margin-bottom: 25px;
+        }
+
+        .total-display { font-size: 1.5rem; font-weight: bold; color: var(--color5); }
+        .extra-options { display: contents; }
+
+        .kds-container {
+            background: #2b221b;
+            color: #f7f3ec;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 30px;
+            border: 2px solid var(--color4);
+        }
+
+        .kds-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--color4);
+            padding-bottom: 12px;
+            margin-bottom: 20px;
+        }
+
+        .kds-header h2 { margin: 0; color: #ffffff; border: none; padding: 0; }
+
+        .kds-columns {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        .kds-col-title {
+            font-size: 1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .kds-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-height: 600px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .kds-card {
+            background: #3b2f25;
+            border: 2px solid #5a4434;
+            border-radius: 8px;
+            padding: 14px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            transition: all 0.2s ease;
+        }
+
+        .kds-card.delayed {
+            border-color: #d32f2f;
+            background: #442424;
+        }
+
+        .kds-card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            border-bottom: 1px dashed #634f3f;
+            padding-bottom: 6px;
+        }
+
+        .kds-order-num { font-size: 1.25rem; font-weight: 900; color: #ffca28; }
+        .kds-timer { font-size: 0.85rem; background: rgba(0,0,0,0.4); padding: 3px 8px; border-radius: 4px; color: #fff; }
+
+        .kds-item {
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .kds-item:last-child { border-bottom: none; margin-bottom: 0; }
+
+        .kds-item-name {
+            font-size: 1.05rem;
+            font-weight: bold;
+            color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .kds-badge {
+            display: inline-block;
+            background: #241c16;
+            color: #ffd54f;
+            font-size: 0.78rem;
+            font-weight: bold;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-top: 4px;
+            margin-right: 4px;
+            border: 1px solid rgba(255,213,79,0.3);
+        }
+
+        .kds-badge.alert {
+            background: #b71c1c;
+            color: #ffffff;
+            border-color: #ef5350;
+        }
+
+        .kds-badge.taro {
+            background: #5e35b1;
+            color: #ffffff;
+            border-color: #7e57c2;
+        }
+
+        .kds-card-actions { margin-top: 12px; display: flex; gap: 8px; }
+
+        .btn-kds-ready {
+            flex: 1;
+            background: #2e7d32;
+            color: white;
+            border: none;
+            padding: 8px;
+            border-radius: 5px;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+        .btn-kds-ready:hover { background: #1b5e20; }
+
+        .btn-kds-deliver {
+            flex: 1;
+            background: #1565c0;
+            color: white;
+            border: none;
+            padding: 8px;
+            border-radius: 5px;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+        .btn-kds-deliver:hover { background: #0d47a1; }
+
+        .inventory-section {
+            background: var(--color1);
+            border: 1px solid var(--color2);
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 25px;
+        }
+
+        .inventory-header { display: flex; justify-content: space-between; align-items: center; }
+        .inventory-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 15px; }
+        .inventory-card { background: #ffffff; border: 1px solid var(--color3); border-radius: 8px; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+        .inventory-card h3 { margin: 0; font-size: 0.95rem; color: var(--color5); }
+        .inventory-count { font-size: 1.6rem; font-weight: bold; color: var(--color4); text-align: center; }
+        .inventory-inputs { display: flex; gap: 8px; }
+        .btn-update { background-color: var(--color4); color: var(--color1); border: none; padding: 8px; font-size: 0.85rem; }
+        .btn-update:hover { background-color: var(--color5); }
+        .btn-sync { background-color: var(--color3); color: white; border: none; padding: 6px 12px; border-radius: 4px; }
+
+        .btn-quick-deduct {
+            background-color: var(--color3);
+            color: #ffffff;
+            border: none;
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .btn-quick-deduct:hover { background-color: var(--color4); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Vórtice - Punto de Venta & Comandas</h1>
+
+    <!-- 2. BARRA DE CORTE DE CAJA -->
+    <div class="corte-bar">
+        <span class="corte-titulo">📊 Total de Hoy:</span>
+        <button class="btn-corte" onclick="consultarCorte('efectivo')">💵 Efectivo</button>
+        <button class="btn-corte" onclick="consultarCorte('transferencia')">📱 Transferencia</button>
+        <button class="btn-corte" onclick="consultarCorte('tarjeta')">💳 Tarjeta</button>
+        <button class="btn-corte" onclick="consultarCorte('todos')">🧾 Corte Completo</button>
+        <span class="display-corte" id="resultadoCorte"></span>
+    </div>
+
+    <!-- 3. CATÁLOGO TÁCTIL SUPERIOR -->
+    <h2>1. Selecciona Producto</h2>
+    <div class="catalogo-nav" id="catalogoNav"></div>
+
+    <!-- 4. PANEL DE PERSONALIZACIÓN -->
+    <div class="panel-personalizacion" id="panelPersonalizacion">
+        <h2 id="tituloProductoSeleccionado" style="margin-top:0; border:none; padding:0; margin-bottom:15px;">Selecciona un producto arriba</h2>
+        
+        <div id="mensajeSinSeleccion" style="text-align: center; padding: 25px 10px; color: var(--color4); font-weight: bold; font-size: 1.05rem;">
+         Toca alguno de los productos de la barra superior para abrir sus opciones de preparación.
+        </div>
+
+        <div class="grid-form" id="formularioCampos" style="display:none;">
+            <!-- Tamaño Vórtice -->
+            <div id="vorticeTamanoGroup" class="form-group extra-options" style="display:none;">
+                <label>Tamaño</label>
+                <select id="vorticeTamanoSelect">
+                    <option value="Original">Original</option>
+                    <option value="Baby">Baby</option>
+                </select>
+            </div>
+
+            <!-- Tamaño Frappé -->
+            <div id="frappeTamanoGroup" class="form-group extra-options" style="display:none;">
+                <label>Tamaño</label>
+                <select id="frappeTamanoSelect">
+                    <option value="Chico">Chico</option>
+                    <option value="Grande">Grande</option>
+                </select>
+            </div>
+
+            <!-- Categoría Sundae -->
+            <div id="sundaeTipoGroup" class="form-group extra-options" style="display:none;">
+                <label>Categoría de Sundae</label>
+                <select id="sundaeTipoSelect" onchange="alCambiarTipoSundae()">
+                    <option value="Clásico">Sundae Clásico</option>
+                    <option value="Especial">Sundae Especial</option>
+                </select>
+            </div>
+
+            <!-- Selector de Variante / Sabor -->
+            <div class="form-group" id="groupVariante">
+                <label id="labelVariante">Sabor / Tipo</label>
+                <select id="varianteSelect" onchange="alCambiarVariante()"></select>
+            </div>
+
+            <!-- Extras Vórtice -->
+            <div id="vorticeExtras" class="extra-options" style="display:none;">
+                <div class="form-group">
+                    <label>Fruta Incluida</label>
+                    <select id="vorticeFrutaSelect">
+                        <option value="Fresa">Fresa</option>
+                        <option value="Durazno en almíbar">Durazno en almíbar</option>
+                        <option value="Mixto">Mixto</option>
+                        <option value="Sin fruta">Sin fruta</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Helado Suave</label>
+                    <!-- Se llena desde la variable HELADOS en el script -->
+                    <select id="vorticeHeladoSelect"></select>
+                </div>
+                <div class="form-group">
+                    <label>Topping Superior Incluido</label>
+                    <select id="vorticeToppingSelect">
+                        <option value="Chispas de chocolate">Chispas de chocolate</option>
+                        <option value="Chispas de colores">Chispas de colores</option>
+                        <option value="Chispas de yogurt">Chispas de yogurt</option>
+                        <option value="Chispas hallowen">Chispas hallowen</option>
+                        <option value="Nuez trozada">Nuez trozada</option>
+                        <option value="Almendra fileteada">Almendra fileteada</option>
+                        <option value="Galleta Lotus">Galleta Lotus</option>
+                        <option value="Galleta Oreo">Galleta Oreo</option>
+                        <option value="Bomboncitos de chocolate">Bomboncitos de chocolate</option>
+                        <option value="Sin topping">Sin topping</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Topping Extra (+$10)</label>
+                    <select id="vorticeExtraToppingSelect" class="select-topping-general"></select>
+                </div>
+                <div class="form-group">
+                    <label>¿Vaso Extra? (+$5)</label>
+                    <select id="vorticeVasoExtraSelect">
+                        <option value="Sin Vaso Extra">No</option>
+                        <option value="Con Vaso Extra">Sí (+ $5.00)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Extras Croissant -->
+            <div id="croissantPanExtras" class="extra-options" style="display:none;">
+                <div class="form-group">
+                    <label>Helado Suave</label>
+                    <select id="croissantHeladoSelect"></select>
+                </div>
+                <div class="form-group">
+                    <label>Fruta Incluida</label>
+                    <select id="croissantFrutaSelect">
+                        <option value="Fresa">Fresa</option>
+                        <option value="Durazno en almíbar">Durazno en almíbar</option>
+                        <option value="Mixto">Mixto</option>
+                        <option value="Sin fruta">Sin fruta</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Topping Superior Incluido</label>
+                    <select id="croissantToppingSelect">
+                        <option value="Chispas de chocolate">Chispas de chocolate</option>
+                        <option value="Chispas de colores">Chispas de colores</option>
+                        <option value="Chispas de yogurt">Chispas de yogurt</option>
+                        <option value="Chispas hallowen">Chispas hallowen</option>
+                        <option value="Nuez trozada">Nuez trozada</option>
+                        <option value="Almendra fileteada">Almendra fileteada</option>
+                        <option value="Galleta Lotus">Galleta Lotus</option>
+                        <option value="Galleta Oreo">Galleta Oreo</option>
+                        <option value="Bomboncitos de chocolate">Bomboncitos de chocolate</option>
+                        <option value="Sin topping">Sin topping</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Topping Extra (+$10)</label>
+                    <select id="croissantExtraToppingSelect" class="select-topping-general"></select>
+                </div>
+            </div>
+
+            <!-- Extras Sundae -->
+            <div id="sundaeExtras" class="extra-options" style="display:none;">
+                <div class="form-group">
+                    <label>Base de Helado</label>
+                    <select id="sundaeHeladoSelect"></select>
+                </div>
+                <div class="form-group" id="groupSundaeMermelada">
+                    <label>Mermelada / Untado Incluido</label>
+                    <select id="sundaeMermeladaSelect">
+                        <option value="Fresa">Fresa</option>
+                        <option value="Kiwi">Kiwi</option>
+                        <option value="Maracuyá">Maracuyá</option>
+                        <option value="Moras">Moras</option>
+                        <option value="Mango">Mango</option>
+                        <option value="Hersheys">Hersheys</option>
+                        <option value="Lechera">Lechera</option>
+                        <option value="Caramelo">Caramelo</option>
+                        <option value="Oreo">Oreo</option>
+                        <option value="Sin untado">Sin untado</option>
+                    </select>
+                </div>
+                <div class="form-group" id="groupSundaeFruta">
+                    <label>Fruta Incluida</label>
+                    <select id="sundaeFrutaSelect">
+                        <option value="Fresa">Fresa</option>
+                        <option value="Durazno en almíbar">Durazno en almíbar</option>
+                        <option value="Mixto">Mixto</option>
+                        <option value="Sin fruta">Sin fruta</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>¿Fruta Extra? (+$10)</label>
+                    <select id="sundaeExtraFrutaSelect">
+                        <option value="Ninguna">No</option>
+                        <option value="Fresa">Fresa (+ $10.00)</option>
+                        <option value="Durazno en almíbar">Durazno (+ $10.00)</option>
+                        <option value="Mixto">Mixto (+ $10.00)</option>
+                    </select>
+                </div>
+                <div class="form-group" id="groupSundaeToppingExtra">
+                    <label>Topping Extra (+$10)</label>
+                    <select id="sundaeToppingSelect" class="select-topping-general"></select>
+                </div>
+                <div class="form-group">
+                    <label>¿Vaso Extra? (+$5)</label>
+                    <select id="sundaeVasoExtraSelect">
+                        <option value="Sin Vaso Extra">No</option>
+                        <option value="Con Vaso Extra">Sí (+ $5.00)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Extras Cono -->
+            <div id="conoExtras" class="extra-options" style="display:none;">
+                <div class="form-group">
+                    <label>Sabor de Helado</label>
+                    <select id="conoHeladoSelect"></select>
+                </div>
+                <div class="form-group" id="groupConoTopping" style="display:none;">
+                    <label>Topping Especial Incluido</label>
+                    <select id="conoToppingSelect"></select>
+                </div>
+            </div>
+
+            <!-- Extras Cookie Sandwich -->
+            <div id="cookieExtras" class="extra-options" style="display:none;">
+                <div class="form-group">
+                    <label>Sabor de Helado</label>
+                    <select id="cookieHeladoSelect"></select>
+                </div>
+                <div class="form-group">
+                    <label>Topping Incluido</label>
+                    <select id="cookieToppingSelect">
+                        <option value="Chispas de chocolate">Chispas de chocolate</option>
+                        <option value="Chispas de colores">Chispas de colores</option>
+                        <option value="Nuez trozada">Nuez trozada</option>
+                        <option value="Almendra fileteada">Almendra fileteada</option>
+                        <option value="Chispas hallowen">Chispas hallowen</option>
+                        <option value="Sin topping">Sin topping</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Topping Extra (+$10)</label>
+                    <select id="cookieExtraToppingSelect" class="select-topping-general"></select>
+                </div>
+            </div>
+
+            <!-- Extras Frappé -->
+            <div id="frappeExtras" class="extra-options" style="display:none;">
+                <div class="form-group">
+                    <label>Tipo de Leche</label>
+                    <select id="frappeLecheSelect">
+                        <option value="Entera">Entera (+$0)</option>
+                        <option value="Deslactosada">Deslactosada (+$5)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Helado Suave Extra</label>
+                    <select id="frappeHeladoSelect">
+                        <option value="Sin Helado">Sin Helado (+ $0)</option>
+                        <option value="Con Helado Suave">Con Helado Suave Tradicional (+ $15.00)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Shot Extra Espresso</label>
+                    <select id="frappeShotSelect">
+                        <option value="Sin Shot Extra">No</option>
+                        <option value="Con Shot Extra">Sí (+ $15.00)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Extras Café y Bebidas Calientes -->
+            <div id="cafeExtras" class="extra-options" style="display:none;">
+                <div class="form-group">
+                    <label>Tamaño</label>
+                    <select id="cafeTamanoSelect">
+                        <option value="Chico">Chico</option>
+                        <option value="Grande">Grande</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Temperatura</label>
+                    <select id="cafeTemperaturaSelect">
+                        <option value="Caliente">Caliente</option>
+                        <option value="Frío (con hielo)">Frío (con hielo)</option>
+                    </select>
+                </div>
+                <div class="form-group" id="groupCafeLeche">
+                    <label>Tipo de Leche</label>
+                    <select id="cafeLecheSelect">
+                        <option value="Entera">Entera (+$0)</option>
+                        <option value="Deslactosada">Deslactosada (+$5)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Shot Extra Espresso</label>
+                    <select id="cafeShotSelect">
+                        <option value="Sin Shot Extra">No</option>
+                        <option value="Con Shot Extra">Sí (+ $15.00)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group" style="max-width: 110px;">
+                <label>Cantidad</label>
+                <input type="number" id="cantidadInput" value="1" min="1">
+            </div>
+
+            <button class="btn-add" onclick="agregarAlCarrito()">➕ Agregar a Orden</button>
+        </div>
+    </div>
+
+    <!-- 5. TABLA DEL CARRITO -->
+    <h2>2. Orden Actual</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Producto</th>
+                <th>Sabor / Base</th>
+                <th>Tamaño</th>
+                <th>Fruta</th>
+                <th>Topping/Extra</th>
+                <th class="text-center">Cant.</th>
+                <th class="text-right">Precio</th>
+                <th class="text-right">Subtotal</th>
+                <th class="text-center">Acción</th>
+            </tr>
+        </thead>
+        <tbody id="carritoBody"></tbody>
+    </table>
+
+    <div class="summary-bar">
+        <div>
+            <label>Método de Pago:</label>
+            <select id="metodoPagoSelect">
+                <option value="Efectivo">Efectivo</option>
+                <option value="Tarjeta">Tarjeta</option>
+                <option value="Transferencia">Transferencia</option>
+            </select>
+        </div>
+
+        <div class="total-display" id="totalDisplay">TOTAL: $0.00</div>
+
+        <button class="btn-pay" id="btnCobrar" onclick="registrarEnGoogleSheets()">☁️ Cobrar y Mandar a Comandas</button>
+    </div>
+
+    <!-- 6. PANTALLA DE COMANDAS KDS -->
+    <div class="kds-container">
+        <div class="kds-header">
+            <h2>Pantalla de Comandas de Preparación (KDS)</h2>
+        </div>
+
+        <div class="kds-columns">
+            <div>
+                <div class="kds-col-title" style="color: #ffca28;">
+                    <span>🟡 En Preparación</span>
+                    <span id="kdsCountPrep">0</span>
+                </div>
+                <div class="kds-grid" id="kdsPrepGrid"></div>
+            </div>
+
+            <div>
+                <div class="kds-col-title" style="color: #66bb6a;">
+                    <span>🟢 Listos para Entrega</span>
+                    <span id="kdsCountReady">0</span>
+                </div>
+                <div class="kds-grid" id="kdsReadyGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. APARTADO GASTOS DEL DÍA -->
+    <div class="gastos-section">
+        <div class="gastos-header">
+            <h2>💸 Gastos del día</h2>
+            <button class="btn-sync" onclick="cargarGastosHoy()">🔄 Actualizar Gastos</button>
+        </div>
+
+        <div class="gastos-form">
+            <div class="form-group">
+                <label for="gastoConceptoInput">Concepto</label>
+                <input type="text" id="gastoConceptoInput" placeholder="Ej. Hielo, Gas, Bolsas...">
+            </div>
+
+            <div class="form-group">
+                <label for="gastoMontoInput">Monto ($)</label>
+                <input type="number" id="gastoMontoInput" step="0.01" min="0.01" placeholder="0.00">
+            </div>
+
+            <div class="form-group">
+                <label for="gastoMetodoSelect">Se pagó con</label>
+                <select id="gastoMetodoSelect">
+                    <option value="Efectivo">Efectivo de caja</option>
+                    <option value="Tarjeta">Tarjeta</option>
+                </select>
+            </div>
+
+            <button class="btn-add" id="btnRegistrarGasto" onclick="registrarGasto()">💸 Registrar Gasto</button>
+        </div>
+
+        <div class="gastos-tabla-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Hora</th>
+                        <th>Concepto</th>
+                        <th>Método</th>
+                        <th class="text-right">Monto</th>
+                    </tr>
+                </thead>
+                <tbody id="gastosHoyBody">
+                    <tr>
+                        <td colspan="4" class="text-center">Cargando gastos de hoy...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="gastos-resumen">
+            <span id="gastosDesgloseMetodo">💵 Efectivo: $0.00 | 💳 Tarjeta: $0.00</span>
+            <span id="gastosTotalHoy" style="font-size: 1.05rem;">Total gastos hoy: $0.00</span>
+        </div>
+    </div>
+
+    <!-- 8. MINI INVENTARIO NUBE ACTUALIZADO -->
+    <div class="inventory-section">
+        <div class="inventory-header">
+            <h2>📦 Mini Inventario Nube</h2>
+            <button class="btn-sync" onclick="cargarInventarioNube()">🔄 Sincronizar</button>
+        </div>
+        <div class="inventory-grid">
+            <div class="inventory-card">
+                <h3>Vórtices</h3>
+                <div class="inventory-count" id="stockVorticeDisplay">Cargando...</div>
+                <div class="inventory-inputs">
+                    <input type="number" step="0.5" id="inputStockVortice" placeholder="Cant." min="0" style="width: 100px;">
+                    <button class="btn-update" onclick="ajustarStockNube('vortice')">Ajustar</button>
+                </div>
+            </div>
+
+            <div class="inventory-card">
+                <h3>🍪 Galletas</h3>
+                <div class="inventory-count" id="stockCookieDisplay">Cargando...</div>
+                <div class="inventory-inputs">
+                    <input type="number" id="inputStockCookie" placeholder="Cant." min="0" style="width: 100px;">
+                    <button class="btn-update" onclick="ajustarStockNube('cookie')">Ajustar</button>
+                </div>
+            </div>
+
+            <div class="inventory-card">
+                <h3>🥐 Croissants</h3>
+                <div class="inventory-count" id="stockCroissantDisplay">Cargando...</div>
+                <div class="inventory-inputs">
+                    <input type="number" id="inputStockCroissant" placeholder="Cant." min="0" style="width: 100px;">
+                    <button class="btn-update" onclick="ajustarStockNube('croissant')">Ajustar</button>
+                </div>
+            </div>
+
+            <div class="inventory-card">
+                <h3>🍦 Bolsas de Helado</h3>
+                <div class="inventory-count" id="stockBolsasHeladoDisplay">Cargando...</div>
+                <button class="btn-quick-deduct" onclick="descontarUnaBolsaHelado()">➖ -1 Bolsa Usada</button>
+                <div class="inventory-inputs">
+                    <input type="number" id="inputStockBolsasHelado" placeholder="Ajuste" min="0" style="width: 100px;">
+                    <button class="btn-update" onclick="ajustarStockNube('bolsasHelado')">Ajustar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================== -->
+<!-- 9. LÓGICA DE PROGRAMACIÓN (JAVASCRIPT)                         -->
+<!-- ============================================================== -->
+<script>
+    const URL_GOOGLE_SHEETS = "https://script.google.com/macros/s/AKfycbwh82QT2i7FkTpCHwgBPuGfZbhnpHt4kQ78a5Mn3RAoTEF5gUHzNzJAW_J7kzUx-JBzhQ/exec";
+
+    // Llamada única al Apps Script: agrega la clave de acceso y la pide si el servidor la rechaza.
+    // La clave se guarda solo en este navegador (no queda escrita en el código).
+    async function llamarServidor(datos, metodo = "GET", reintentar = true) {
+        const claveUsada = localStorage.getItem("vortice_clave") || "";
+        let res;
+        if (metodo === "GET") {
+            const params = new URLSearchParams({ ...datos, clave: claveUsada });
+            res = await fetch(`${URL_GOOGLE_SHEETS}?${params}`);
+        } else {
+            res = await fetch(URL_GOOGLE_SHEETS, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify({ ...datos, clave: claveUsada })
+            });
+        }
+        if (!res.ok) throw new Error(`el servidor respondió ${res.status}`);
+        const data = await res.json();
+
+        if (data && data.codigo === "CLAVE_INVALIDA" && reintentar) {
+            // Si otra consulta ya pidió la clave mientras tanto, solo se reintenta
+            if ((localStorage.getItem("vortice_clave") || "") === claveUsada) {
+                const nueva = prompt("🔒 Escribe la clave de acceso del punto de venta:");
+                if (!nueva) throw new Error("se necesita la clave de acceso");
+                localStorage.setItem("vortice_clave", nueva.trim());
+            }
+            return llamarServidor(datos, metodo, false);
+        }
+        if (data && data.status === "error") {
+            throw new Error(data.message || "error del servidor");
+        }
+        return data;
+    }
+
+    // ===== HELADOS: cambia aquí los nombres y los recargos =====
+    const HELADOS = {
+        natural:    "Helado Natural",
+        temporada1: "Helado de Temporada 1",
+        temporada3: "Combinado"
+    };
+
+    // Recargo por tipo de helado en cada producto
+    const RECARGO_HELADO = {
+        vortice:   { natural: 0, temporada1: 10, temporada3: 10 },
+        croissant: { natural: 0, temporada1: 10, temporada3: 10 },
+        sundae:    { natural: 0, temporada1: 10, temporada3: 10 },
+        cono:      { natural: 0, temporada1: 5,  temporada3: 5  },
+        cookie:    { natural: 0, temporada1: 10, temporada3: 10 }
+    };
+
+    // Texto para carrito/comanda: "Helado de Temporada 1 (+ $10)"
+    function detalleHelado(producto, clave) {
+        const r = RECARGO_HELADO[producto][clave];
+        return r > 0 ? `${HELADOS[clave]} (+ $${r})` : HELADOS[clave];
+    }
+
+    // Llena un select de helado desde la variable (extras = opciones fijas al final)
+    function llenarSelectHelado(selectId, producto, extras = []) {
+        const select = document.getElementById(selectId);
+        select.innerHTML = "";
+        for (const clave in HELADOS) {
+            const r = RECARGO_HELADO[producto][clave];
+            const opt = document.createElement("option");
+            opt.value = clave;
+            opt.textContent = r > 0 ? `${HELADOS[clave]} (+ $${r}.00)` : HELADOS[clave];
+            select.appendChild(opt);
+        }
+        extras.forEach(txt => {
+            const opt = document.createElement("option");
+            opt.value = txt;
+            opt.textContent = txt;
+            select.appendChild(opt);
+        });
+    }
+
+    const CATALOGO = {
+        "Vórtice": {
+            "Sin untado": { "Original": 110, "Baby": 80 },
+            "Lechera": { "Original": 110, "Baby": 80 },
+            "Mermelada de fresa": { "Original": 110, "Baby": 80 },
+            "Chocolate abuelita": { "Original": 110, "Baby": 80 },
+            "Nutella": { "Original": 120, "Baby": 85 },
+            "Pistache": { "Original": 120, "Baby": 85 },
+            "Lotus": { "Original": 120, "Baby": 85 }
+        },
+        "Ice Croissant": {
+            "Lechera": 95,
+            "Mermelada de fresa": 95,
+            "Chocolate abuelita": 95,
+            "Nutella": 95,
+            "Pistache": 95,
+            "Lotus": 95,
+            "Snow Croissant": 105,
+            
+        },
+        "Sundae": {
+            "Clásico": {
+                "Sundae Clásico": 70
+            },
+            "Especial": {
+                "Especial Lotus + galleta lotus": 80,
+                "Especial Pistache + nuez": 80,
+                "Especial Nutella + cookie": 80,
+                "Especial Chocolate abuelita + bomboncitos": 80,
+                "Especial Kinder delice + hershey's": 80
+            }
+        },
+        "Cono": {
+            "Sencillo": 25,
+            "Especial": 30
+        },
+        "Cookie Sandwich": { "Sencillo": 70 },
+        "Galletas de temporada": { "Tradicional": 40 },
+        "Frappé": {
+            "Santa Claus (Chocolate Blanco + Mermelada de Fresa)": { "Chico": 90, "Grande": 100 },
+            "Grinch Pistache (Pistache + Espresso)": { "Chico": 90, "Grande": 100 },
+            "Chocolate Claus (Chocolate Abuelita+ Malvaviscos)": { "Chico": 90, "Grande": 100 },
+            "Rompope Navideño (Rompope + Canela)": { "Chico": 90, "Grande": 100 },
+            "Red Velvet": { "Chico": 90, "Grande": 100 },
+            "Chocolate": { "Chico": 70, "Grande": 80 },
+            "Horchata": { "Chico": 70, "Grande": 80 },
+            "Capuchino": { "Chico": 70, "Grande": 80 },
+            "Cookies & cream": { "Chico": 70, "Grande": 80 },
+            "Vainilla francesa": { "Chico": 80, "Grande": 90 },
+            "Taro": { "Chico": 80, "Grande": 90 },
+            "Matcha": { "Chico": 80, "Grande": 90 },
+            "Pistache": { "Chico": 80, "Grande": 90 },
+            "Maracuyá": { "Chico": 75, "Grande": 85 },
+            "Piña colada": { "Chico": 75, "Grande": 85 }
+        },
+        "Café": {
+            "Chocolate Claus (Chocolate Abuelita+ Malvaviscos)": { "Chico": 90, "Grande": 100 },
+            "Santa Claus (Chocolate Blanco + Mermelada de Fresa)": { "Chico": 90, "Grande": 100 },
+            "Red Velvet": { "Chico": 90, "Grande": 100 },
+            "Grinch Pistache (Pistache + Espresso)": { "Chico": 90, "Grande": 100 },
+            "Rompope Navideño (Rompope + Canela)": { "Chico": 90, "Grande": 100 },
+            "Capuchino": { "Chico": 50, "Grande": 60 },
+            "Late": { "Chico": 50, "Grande": 60 },
+            "Chocolate caliente": { "Chico": 40, "Grande": 45 },
+            "Americano": { "Chico": 40, "Grande": 45 }
+        },
+        "Bebidas": {
+            "Coca - Cola Regular 355 ml": 35,
+            "Coca - Cola Light 355 ml": 35,
+            "Agua natural 600 ml": 15
+        }
+    };
+
+    // Toppings: "precio" es el recargo cuando se pide como topping extra
+    const LISTA_TOPPINGS_COMPLETA = [
+        { val: "Ninguno", text: "Ninguno", precio: 0 },
+        { val: "Chispas de chocolate", text: "Chispas de chocolate", precio: 10 },
+        { val: "Chispas de colores", text: "Chispas de colores", precio: 10 },
+        { val: "Chispas de yogurt", text: "Chispas de yogurt", precio: 10 },
+        { val: "Nuez trozada", text: "Nuez trozada", precio: 10 },
+        { val: "Almendra fileteada", text: "Almendra fileteada", precio: 10 },
+        { val: "Galleta Lotus", text: "Galleta Lotus", precio: 10 },
+        { val: "Galleta Oreo", text: "Galleta Oreo", precio: 10 },
+        { val: "Bomboncitos de chocolate", text: "Bomboncitos", precio: 10 },
+        { val: "Mermelada de Fresa", text: "Mermelada de Fresa", precio: 10 },
+        { val: "Mermelada de Kiwi", text: "Mermelada de Kiwi", precio: 10 },
+        { val: "Mermelada de Maracuyá", text: "Mermelada de Maracuyá", precio: 10 },
+        { val: "Mermelada de Moras", text: "Mermelada de Moras", precio: 10 },
+        { val: "Mermelada de Mango", text: "Mermelada de Mango", precio: 10 },
+        { val: "Untado Nutella", text: "Untado Nutella", precio: 10 },
+        { val: "Untado Chocolate Abuelita", text: "Untado Choc. Abuelita", precio: 10 },
+        { val: "Untado Lechera", text: "Untado Lechera", precio: 10 },
+        { val: "Untado Lotus", text: "Untado Lotus", precio: 10 },
+        { val: "Untado Crema de Pistache", text: "Untado Pistache", precio: 10 },
+        { val: "Chispas hallowen", text: "Chispas hallowen", precio: 10 },
+        { val: "Kinder delice", text: "Kinder delice", precio: 15 }
+    ];
+
+    // Recargo de un topping extra según la lista (0 si es "Ninguno" o no existe)
+    function precioTopping(val) {
+        const t = LISTA_TOPPINGS_COMPLETA.find(item => item.val === val);
+        return t ? t.precio : 0;
+    }
+
+    let carrito = [];
+    let stockVortices = 0;
+    let stockGalletas = 0;
+    let stockCroissants = 0;
+    let stockBolsasHelado = 0;
+    let inventarioCargado = false;
+
+    let productoActual = "";
+    let comandas = cargarComandasGuardadas();
+
+    // Lee las comandas guardadas; si están dañadas empieza vacío en vez de romper la página
+    function cargarComandasGuardadas() {
+        try {
+            const datos = JSON.parse(localStorage.getItem("vortice_comandas") || "[]");
+            return Array.isArray(datos) ? datos : [];
+        } catch (e) {
+            console.error("Comandas guardadas dañadas, se reinician:", e);
+            localStorage.removeItem("vortice_comandas");
+            return [];
+        }
+    }
+
+    window.onload = function() {
+        renderCatalogoNav();
+
+        document.querySelectorAll(".select-topping-general").forEach(select => {
+            select.innerHTML = "";
+            LISTA_TOPPINGS_COMPLETA.forEach(item => {
+                let opt = document.createElement("option");
+                opt.value = item.val;
+                opt.textContent = item.precio > 0 ? `${item.text} (+ $${item.precio.toFixed(2)})` : item.text;
+                select.appendChild(opt);
+            });
+        });
+
+        // Topping del Cono Especial: va incluido en el precio, se muestra sin recargo
+        const conoToppingSelect = document.getElementById("conoToppingSelect");
+        conoToppingSelect.innerHTML = "";
+        LISTA_TOPPINGS_COMPLETA.filter(item => item.val !== "Ninguno").forEach(item => {
+            let opt = document.createElement("option");
+            opt.value = item.val;
+            opt.textContent = item.text;
+            conoToppingSelect.appendChild(opt);
+        });
+
+        // Selects de helado generados desde la variable HELADOS
+        llenarSelectHelado("vorticeHeladoSelect", "vortice", ["Crema batida", "Sin Helado"]);
+        llenarSelectHelado("croissantHeladoSelect", "croissant", ["Crema batida", "Sin Helado"]);
+        llenarSelectHelado("sundaeHeladoSelect", "sundae");
+        llenarSelectHelado("conoHeladoSelect", "cono");
+        llenarSelectHelado("cookieHeladoSelect", "cookie");
+
+        seleccionarProducto("");
+        cargarInventarioNube();
+        cargarGastosHoy();
+        renderKDS();
+        setInterval(actualizarTiemposKDS, 30000);
+    };
+
+    function renderCatalogoNav() {
+        const nav = document.getElementById("catalogoNav");
+        nav.innerHTML = "";
+
+        const btnSelecciona = document.createElement("button");
+        btnSelecciona.className = "btn-producto-tab btn-neutro active";
+        btnSelecciona.textContent = "🔘 Selecciona...";
+        btnSelecciona.id = "tab-btn-selecciona";
+        btnSelecciona.onclick = () => seleccionarProducto("");
+        nav.appendChild(btnSelecciona);
+
+        for (let prod in CATALOGO) {
+            const btn = document.createElement("button");
+            btn.className = "btn-producto-tab";
+            btn.textContent = prod;
+            btn.onclick = () => seleccionarProducto(prod);
+            nav.appendChild(btn);
+        }
+    }
+
+    function seleccionarProducto(prod) {
+        productoActual = prod;
+
+        document.querySelectorAll(".btn-producto-tab").forEach(btn => {
+            if (prod === "") {
+                btn.classList.toggle("active", btn.id === "tab-btn-selecciona");
+            } else {
+                btn.classList.toggle("active", btn.textContent === prod);
+            }
+        });
+
+        const titulo = document.getElementById("tituloProductoSeleccionado");
+        const msg = document.getElementById("mensajeSinSeleccion");
+        const formCampos = document.getElementById("formularioCampos");
+
+        if (!prod) {
+            titulo.textContent = "Selecciona un producto arriba";
+            msg.style.display = "block";
+            formCampos.style.display = "none";
+        } else {
+            titulo.textContent = `Personalizar: ${prod}`;
+            msg.style.display = "none";
+            formCampos.style.display = "grid";
+        }
+
+        alCambiarProducto();
+    }
+
+    function obtenerFechaFormateada() {
+        const ahora = new Date();
+        const opciones = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        const fechaTexto = ahora.toLocaleDateString('es-ES', opciones);
+        const horas = String(ahora.getHours()).padStart(2, '0');
+        const minutos = String(ahora.getMinutes()).padStart(2, '0');
+        const segundos = String(ahora.getSeconds()).padStart(2, '0');
+        return `${fechaTexto} a las ${horas}:${minutos}:${segundos}`;
+    }
+
+    // Formatea un número a moneda con signo negativo correcto (ej. -150 -> -$150.00)
+    function formatearMoneda(valor) {
+        const num = Number(valor) || 0;
+        return num < 0 ? `-$${Math.abs(num).toFixed(2)}` : `$${num.toFixed(2)}`;
+    }
+
+    // Evita que texto con < > & rompa la tabla de gastos
+    function escaparHTML(t) {
+        return String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    // Consulta el corte del día integrando ventas, gastos y totales netos
+    async function consultarCorte(tipo) {
+        const display = document.getElementById("resultadoCorte");
+        display.classList.remove("negativo");
+        display.textContent = "Consultando...";
+
+        try {
+            const data = await llamarServidor({ accion: "corteHoy" });
+
+            if (data.totalGastos === undefined) {
+                alert("⚠️ El Apps Script no está actualizado: el corte no incluye gastos. Publica una nueva versión.");
+            }
+
+            const ventasEfectivo = Number(data.efectivo) || 0;
+            const ventasTarjeta = Number(data.tarjeta) || 0;
+            const ventasTransferencia = Number(data.transferencia) || 0;
+            const totalVentas = Number(data.totalGeneral) || 0;
+
+            const gastosEfectivo = Number(data.gastosEfectivo) || 0;
+            const gastosTarjeta = Number(data.gastosTarjeta) || 0;
+            const totalGastos = Number(data.totalGastos) || 0;
+
+            const efectivoNeto = data.efectivoNeto !== undefined ? Number(data.efectivoNeto) : (ventasEfectivo - gastosEfectivo);
+            const tarjetaNeto = data.tarjetaNeto !== undefined ? Number(data.tarjetaNeto) : (ventasTarjeta - gastosTarjeta);
+            const totalNeto = data.totalNeto !== undefined ? Number(data.totalNeto) : (totalVentas - totalGastos);
+
+            if (tipo === "efectivo") {
+                if (efectivoNeto < 0) {
+                    display.classList.add("negativo");
+                    display.textContent = `⚠️ Efectivo en caja: ${formatearMoneda(efectivoNeto)} (Ventas: $${ventasEfectivo.toFixed(2)} - Gastos: $${gastosEfectivo.toFixed(2)})`;
+                } else {
+                    display.textContent = `💵 Efectivo Neto: $${efectivoNeto.toFixed(2)} (Ventas: $${ventasEfectivo.toFixed(2)} - Gastos: $${gastosEfectivo.toFixed(2)})`;
+                }
+            } else if (tipo === "transferencia") {
+                display.textContent = `📱 Transferencia Hoy: $${ventasTransferencia.toFixed(2)}`;
+            } else if (tipo === "tarjeta") {
+                display.textContent = `💳 Tarjeta Neto: ${formatearMoneda(tarjetaNeto)} (Ventas: $${ventasTarjeta.toFixed(2)} - Gastos: $${gastosTarjeta.toFixed(2)})`;
+            } else if (tipo === "todos") {
+                if (efectivoNeto < 0) {
+                    display.classList.add("negativo");
+                    display.textContent = `⚠️ Neto Hoy: ${formatearMoneda(totalNeto)} | Efectivo en caja negativo: ${formatearMoneda(efectivoNeto)}`;
+                } else {
+                    display.textContent = `Neto Hoy: ${formatearMoneda(totalNeto)} (Ventas: $${totalVentas.toFixed(2)} - Gastos: $${totalGastos.toFixed(2)})`;
+                }
+
+                const avisoNegativo = efectivoNeto < 0
+                    ? `\n⚠️ AVISO: El efectivo neto en caja es NEGATIVO (${formatearMoneda(efectivoNeto)}).`
+                    : "";
+
+                alert(
+                    `📋 CORTE DE HOY\n\n` +
+                    `VENTAS\n` +
+                    `💵 Efectivo:       $${ventasEfectivo.toFixed(2)}\n` +
+                    `💳 Tarjeta:        $${ventasTarjeta.toFixed(2)}\n` +
+                    `📱 Transferencia:  $${ventasTransferencia.toFixed(2)}\n` +
+                    `Total ventas:      $${totalVentas.toFixed(2)}\n\n` +
+                    `GASTOS\n` +
+                    `💵 Pagado con efectivo: -$${gastosEfectivo.toFixed(2)}\n` +
+                    `💳 Pagado con tarjeta:  -$${gastosTarjeta.toFixed(2)}\n` +
+                    `Total gastos:           -$${totalGastos.toFixed(2)}\n\n` +
+                    `NETO\n` +
+                    `💵 Efectivo en caja:    ${formatearMoneda(efectivoNeto)}\n` +
+                    `💳 Tarjeta neto:        ${formatearMoneda(tarjetaNeto)}\n` +
+                    `📱 Transferencia:       $${ventasTransferencia.toFixed(2)}\n` +
+                    `TOTAL NETO DEL DÍA:     ${formatearMoneda(totalNeto)}` +
+                    avisoNegativo
+                );
+            }
+        } catch (e) {
+            display.textContent = "Error al consultar";
+            alert("❌ Error obteniendo corte de caja: " + e.message);
+        }
+    }
+
+    // Registra un nuevo gasto diario en Google Sheets
+    async function registrarGasto() {
+        const conceptoInput = document.getElementById("gastoConceptoInput");
+        const montoInput = document.getElementById("gastoMontoInput");
+        const metodoSelect = document.getElementById("gastoMetodoSelect");
+        const btnGasto = document.getElementById("btnRegistrarGasto");
+
+        const concepto = conceptoInput.value.trim();
+        const monto = parseFloat(montoInput.value);
+        const metodo = metodoSelect.value;
+
+        if (!concepto) {
+            alert("⚠️ Por favor escribe el concepto del gasto.");
+            conceptoInput.focus();
+            return;
+        }
+
+        if (isNaN(monto) || monto <= 0) {
+            alert("⚠️ Por favor ingresa un monto válido mayor a $0.00.");
+            montoInput.focus();
+            return;
+        }
+
+        btnGasto.disabled = true;
+        btnGasto.textContent = "⏳ Guardando...";
+
+        const payload = {
+            accion: "registrarGasto",
+            concepto: concepto,
+            monto: monto,
+            metodo: metodo
+        };
+
+        try {
+            const data = await llamarServidor(payload, "POST");
+
+            if (data.status === "success") {
+                alert(`✅ Gasto registrado correctamente.\n🧾 Concepto: ${concepto}\n💵 Monto: $${monto.toFixed(2)} (${metodo})`);
+                conceptoInput.value = "";
+                montoInput.value = "";
+                metodoSelect.value = "Efectivo";
+                await cargarGastosHoy();
+            } else {
+                alert("❌ Error al registrar el gasto: " + (data.message || "Error desconocido"));
+            }
+        } catch (error) {
+            alert("❌ Error de conexión al guardar gasto: " + error.message);
+        } finally {
+            btnGasto.disabled = false;
+            btnGasto.textContent = "💸 Registrar Gasto";
+        }
+    }
+
+    // Obtiene y renderiza la lista de gastos del día actual desde Google Sheets
+    async function cargarGastosHoy() {
+        const tbody = document.getElementById("gastosHoyBody");
+        const resumenMetodo = document.getElementById("gastosDesgloseMetodo");
+        const totalEl = document.getElementById("gastosTotalHoy");
+
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center">Cargando gastos de hoy...</td></tr>`;
+
+        try {
+            const data = await llamarServidor({ accion: "gastosHoy" });
+
+            const lista = data.gastos || [];
+            const gastosEf = Number(data.gastosEfectivo) || 0;
+            const gastosTar = Number(data.gastosTarjeta) || 0;
+            const totalGastos = Number(data.totalGastos) || 0;
+
+            if (lista.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center">No hay gastos registrados hoy.</td></tr>`;
+            } else {
+                tbody.innerHTML = lista.map(g => {
+                    const partesFecha = String(g.fechaHora || "").split(" ");
+                    const hora = partesFecha.length > 1 ? partesFecha[1] : g.fechaHora;
+                    const etiquetaMetodo = g.metodo === "Efectivo" ? "💵 Efectivo de caja" : "💳 Tarjeta";
+                    return `
+                        <tr>
+                            <td>${escaparHTML(hora)}</td>
+                            <td><strong>${escaparHTML(g.concepto)}</strong></td>
+                            <td>${etiquetaMetodo}</td>
+                            <td class="text-right">$${Number(g.monto).toFixed(2)}</td>
+                        </tr>
+                    `;
+                }).join("");
+            }
+
+            resumenMetodo.textContent = `💵 Efectivo de caja: $${gastosEf.toFixed(2)} | 💳 Tarjeta: $${gastosTar.toFixed(2)}`;
+            totalEl.textContent = `Total gastos hoy: $${totalGastos.toFixed(2)}`;
+        } catch (error) {
+            console.error("Error cargando gastos del día:", error);
+            tbody.innerHTML = `<tr><td colspan="4" class="text-center">Error al cargar los gastos.</td></tr>`;
+        }
+    }
+
+    async function cargarInventarioNube() {
+        document.getElementById("stockVorticeDisplay").textContent = "...";
+        document.getElementById("stockCookieDisplay").textContent = "...";
+        document.getElementById("stockCroissantDisplay").textContent = "...";
+        document.getElementById("stockBolsasHeladoDisplay").textContent = "...";
+        try {
+            const data = await llamarServidor({ accion: "inventario" });
+
+            stockVortices = parseFloat(data.vortices ?? data.vortice) || 0;
+            stockGalletas = parseInt(data.cookies ?? data.cookie) || 0;
+            stockCroissants = parseInt(data.croissants ?? data.croissant ?? data.panMuerto) || 0;
+            stockBolsasHelado = parseInt(data.bolsasHelado) || 0;
+            inventarioCargado = true;
+            renderStock();
+        } catch (e) {
+            console.error("Error al obtener inventario", e);
+            inventarioCargado = false;
+            ["stockVorticeDisplay", "stockCookieDisplay", "stockCroissantDisplay", "stockBolsasHeladoDisplay"]
+                .forEach(id => document.getElementById(id).textContent = "⚠️ Sin conexión");
+        }
+    }
+
+    function renderStock() {
+        document.getElementById("stockVorticeDisplay").textContent = `${stockVortices} porc.`;
+        document.getElementById("stockCookieDisplay").textContent = `${stockGalletas} unids`;
+        document.getElementById("stockCroissantDisplay").textContent = `${stockCroissants} piezas`;
+        document.getElementById("stockBolsasHeladoDisplay").textContent = `${stockBolsasHelado} bolsas`;
+    }
+
+    async function ajustarStockNube(tipo, valorDirecto = null) {
+        let nuevoValor = 0;
+        let inputId = "";
+
+        if (valorDirecto !== null) {
+            nuevoValor = valorDirecto;
+        } else {
+            if (tipo === 'vortice') inputId = "inputStockVortice";
+            if (tipo === 'cookie') inputId = "inputStockCookie";
+            if (tipo === 'croissant') inputId = "inputStockCroissant";
+            if (tipo === 'bolsasHelado') inputId = "inputStockBolsasHelado";
+
+            nuevoValor = parseFloat(document.getElementById(inputId).value);
+            if (isNaN(nuevoValor)) return;
+        }
+
+        let payload = {
+            accion: "actualizarStock",
+            tipo: tipo,
+            nuevoStock: nuevoValor
+        };
+
+        try {
+            await llamarServidor(payload, "POST");
+
+            if (tipo === 'vortice') stockVortices = nuevoValor;
+            if (tipo === 'cookie') stockGalletas = nuevoValor;
+            if (tipo === 'croissant') stockCroissants = nuevoValor;
+            if (tipo === 'bolsasHelado') stockBolsasHelado = nuevoValor;
+
+            if (inputId) {
+                const inputEl = document.getElementById(inputId);
+                if (inputEl) inputEl.value = "";
+            }
+            renderStock();
+            alert("✅ Inventario actualizado.");
+        } catch (e) {
+            alert("❌ Error actualizando inventario: " + e.message);
+        }
+    }
+
+    async function descontarUnaBolsaHelado() {
+        if (!inventarioCargado) {
+            alert("⚠️ El inventario no está cargado. Presiona \"🔄 Sincronizar\" primero.");
+            return;
+        }
+        if (stockBolsasHelado <= 0) {
+            alert("⚠️ El stock de bolsas de helado ya es 0.");
+            return;
+        }
+        const confirmacion = confirm(`¿Confirmas que se abrió / ocupó 1 bolsa de helado?\nStock actual: ${stockBolsasHelado} -> Quedarán: ${stockBolsasHelado - 1}`);
+        if (!confirmacion) return;
+
+        await ajustarStockNube('bolsasHelado', stockBolsasHelado - 1);
+    }
+
+    function alCambiarProducto() {
+        const prod = productoActual;
+        const varSelect = document.getElementById("varianteSelect");
+
+        document.getElementById("vorticeExtras").style.display = "none";
+        document.getElementById("croissantPanExtras").style.display = "none";
+        document.getElementById("vorticeTamanoGroup").style.display = "none";
+        document.getElementById("frappeTamanoGroup").style.display = "none";
+        document.getElementById("sundaeTipoGroup").style.display = "none";
+        document.getElementById("sundaeExtras").style.display = "none";
+        document.getElementById("conoExtras").style.display = "none";
+        document.getElementById("cookieExtras").style.display = "none";
+        document.getElementById("frappeExtras").style.display = "none";
+        document.getElementById("cafeExtras").style.display = "none";
+
+        if (!prod) return;
+
+        const labelVariante = document.getElementById("labelVariante");
+        varSelect.innerHTML = "";
+
+        if (prod === "Vórtice") {
+            document.getElementById("vorticeTamanoGroup").style.display = "flex";
+            document.getElementById("vorticeExtras").style.display = "contents";
+            labelVariante.textContent = "Untado (Base)";
+        } else if (prod === "Ice Croissant") {
+            document.getElementById("croissantPanExtras").style.display = "contents";
+            labelVariante.textContent = "Untado (Base)";
+        } else if (prod === "Sundae") {
+            document.getElementById("sundaeTipoGroup").style.display = "flex";
+            document.getElementById("sundaeExtras").style.display = "contents";
+            labelVariante.textContent = "Sabor / Receta";
+            alCambiarTipoSundae();
+            return;
+        } else if (prod === "Cono") {
+            document.getElementById("conoExtras").style.display = "contents";
+            labelVariante.textContent = "Tipo de Cono";
+        } else if (prod === "Cookie Sandwich") {
+            document.getElementById("cookieExtras").style.display = "contents";
+            labelVariante.textContent = "Variante";
+        } else if (prod === "Frappé") {
+            document.getElementById("frappeTamanoGroup").style.display = "flex";
+            document.getElementById("frappeExtras").style.display = "contents";
+            labelVariante.textContent = "Sabor";
+        } else if (prod === "Café") {
+            document.getElementById("cafeExtras").style.display = "contents";
+            labelVariante.textContent = "Tipo de Café / Bebida";
+        } else {
+            labelVariante.textContent = "Variante / Tamaño";
+        }
+
+        if (prod && CATALOGO[prod]) {
+            for (let variante in CATALOGO[prod]) {
+                let opt = document.createElement("option");
+                opt.value = variante;
+
+                if (prod === "Frappé" || prod === "Café" || prod === "Vórtice") {
+                    opt.textContent = variante;
+                } else {
+                    opt.textContent = `${variante} ($${CATALOGO[prod][variante]})`;
+                }
+                varSelect.appendChild(opt);
+            }
+        }
+
+        alCambiarVariante();
+    }
+
+    function alCambiarTipoSundae() {
+        const tipo = document.getElementById("sundaeTipoSelect").value;
+        const varSelect = document.getElementById("varianteSelect");
+        const groupFruta = document.getElementById("groupSundaeFruta");
+        const groupMermelada = document.getElementById("groupSundaeMermelada");
+
+        varSelect.innerHTML = "";
+        const opciones = CATALOGO["Sundae"][tipo];
+
+        for (let sabor in opciones) {
+            let opt = document.createElement("option");
+            opt.value = sabor;
+            opt.textContent = `${sabor} ($${opciones[sabor]})`;
+            varSelect.appendChild(opt);
+        }
+
+        if (tipo === "Clásico") {
+            groupFruta.style.display = "flex";
+            groupMermelada.style.display = "flex";
+        } else {
+            groupFruta.style.display = "none";
+            groupMermelada.style.display = "none";
+        }
+    }
+
+    function alCambiarVariante() {
+        const prod = productoActual;
+        const variante = document.getElementById("varianteSelect").value;
+
+        if (prod === "Cono") {
+            const groupConoTopping = document.getElementById("groupConoTopping");
+            if (variante === "Especial") {
+                groupConoTopping.style.display = "flex";
+            } else {
+                groupConoTopping.style.display = "none";
+            }
+        }
+
+        if (prod === "Café") {
+            const groupCafeLeche = document.getElementById("groupCafeLeche");
+            if (variante === "Americano") {
+                groupCafeLeche.style.display = "none";
+            } else {
+                groupCafeLeche.style.display = "flex";
+            }
+        }
+    }
+
+    function agregarAlCarrito() {
+        const prod = productoActual;
+        if (!prod) {
+            alert("Por favor selecciona un producto en la barra superior.");
+            return;
+        }
+
+        const variante = document.getElementById("varianteSelect").value;
+        const cantidad = parseInt(document.getElementById("cantidadInput").value);
+
+        if (!variante || isNaN(cantidad) || cantidad <= 0) {
+            alert("Por favor selecciona una opción y una cantidad válida (1 o más).");
+            return;
+        }
+
+        let precio = 0;
+        let saborBase = variante;
+        let tamano = "N/A";
+        let fruta = "N/A";
+        let toppingExtra = "N/A";
+
+        if (prod === "Vórtice") {
+            tamano = document.getElementById("vorticeTamanoSelect").value;
+            precio = CATALOGO[prod][variante][tamano];
+            saborBase = variante;
+            fruta = document.getElementById("vorticeFrutaSelect").value;
+            const helado = document.getElementById("vorticeHeladoSelect").value;
+            const top = document.getElementById("vorticeToppingSelect").value;
+            const topExtra = document.getElementById("vorticeExtraToppingSelect").value;
+            const vasoExtra = document.getElementById("vorticeVasoExtraSelect").value;
+
+            let detalles = [];
+
+            if (HELADOS[helado]) {
+                precio += RECARGO_HELADO.vortice[helado];
+                detalles.push(detalleHelado("vortice", helado));
+            } else {
+                detalles.push(helado); // Crema batida / Sin Helado
+            }
+
+            detalles.push(`Top: ${top}`);
+
+            if (topExtra !== "Ninguno") {
+                const recargo = precioTopping(topExtra);
+                precio += recargo;
+                detalles.push(`Extra: ${topExtra} (+$${recargo})`);
+            }
+            if (vasoExtra === "Con Vaso Extra") {
+                precio += 5;
+                detalles.push("Vaso Extra (+$5)");
+            }
+            toppingExtra = detalles.join(" / ");
+        } else if (prod === "Ice Croissant") {
+            precio = CATALOGO[prod][variante];
+            saborBase = variante;
+            fruta = document.getElementById("croissantFrutaSelect").value;
+            const helado = document.getElementById("croissantHeladoSelect").value;
+            const top = document.getElementById("croissantToppingSelect").value;
+            const topExtra = document.getElementById("croissantExtraToppingSelect").value;
+
+            let detalles = [];
+
+            if (HELADOS[helado]) {
+                precio += RECARGO_HELADO.croissant[helado];
+                detalles.push(detalleHelado("croissant", helado));
+            } else {
+                detalles.push(helado); // Crema batida / Sin Helado
+            }
+
+            detalles.push(`Top: ${top}`);
+
+            if (topExtra !== "Ninguno") {
+                const recargo = precioTopping(topExtra);
+                precio += recargo;
+                detalles.push(`Extra: ${topExtra} (+$${recargo})`);
+            }
+            toppingExtra = detalles.join(" / ");
+        } else if (prod === "Sundae") {
+            const tipoSundae = document.getElementById("sundaeTipoSelect").value;
+            precio = CATALOGO["Sundae"][tipoSundae][variante];
+            saborBase = variante;
+
+            const heladoSundae = document.getElementById("sundaeHeladoSelect").value;
+            let topExtra = document.getElementById("sundaeToppingSelect").value;
+            let extraFruta = document.getElementById("sundaeExtraFrutaSelect").value;
+            let vasoExtra = document.getElementById("sundaeVasoExtraSelect").value;
+            let extrasArray = [];
+
+            precio += RECARGO_HELADO.sundae[heladoSundae];
+            extrasArray.push(detalleHelado("sundae", heladoSundae));
+
+            if (tipoSundae === "Clásico") {
+                let mermelada = document.getElementById("sundaeMermeladaSelect").value;
+                fruta = document.getElementById("sundaeFrutaSelect").value;
+                extrasArray.push(`Mermelada/Untado: ${mermelada}`);
+            }
+
+            if (extraFruta !== "Ninguna") {
+                precio += 10;
+                extrasArray.push(`Fruta Extra: ${extraFruta} (+$10)`);
+            }
+            if (topExtra !== "Ninguno") {
+                const recargo = precioTopping(topExtra);
+                precio += recargo;
+                extrasArray.push(`Topping Extra: ${topExtra} (+$${recargo})`);
+            }
+            if (vasoExtra === "Con Vaso Extra") {
+                precio += 5;
+                extrasArray.push("Vaso Extra (+$5)");
+            }
+            toppingExtra = extrasArray.length > 0 ? extrasArray.join(" / ") : "N/A";
+        } else if (prod === "Cono") {
+            precio = CATALOGO[prod][variante];
+            const heladoCono = document.getElementById("conoHeladoSelect").value;
+            let detallesCono = [];
+
+            precio += RECARGO_HELADO.cono[heladoCono];
+            detallesCono.push(detalleHelado("cono", heladoCono));
+
+            if (variante === "Especial") {
+                const conoTopping = document.getElementById("conoToppingSelect").value;
+                detallesCono.push(`Topping: ${conoTopping}`);
+            }
+
+            toppingExtra = detallesCono.join(" / ");
+        } else if (prod === "Cookie Sandwich") {
+            precio = CATALOGO[prod][variante];
+            const heladoCookie = document.getElementById("cookieHeladoSelect").value;
+            let topIncluido = document.getElementById("cookieToppingSelect").value;
+            let topExtra = document.getElementById("cookieExtraToppingSelect").value;
+            let extrasArray = [];
+
+            precio += RECARGO_HELADO.cookie[heladoCookie];
+            extrasArray.push(detalleHelado("cookie", heladoCookie));
+
+            extrasArray.push(`Topping: ${topIncluido}`);
+
+            if (topExtra !== "Ninguno") {
+                const recargo = precioTopping(topExtra);
+                precio += recargo;
+                extrasArray.push(`Top Extra: ${topExtra} (+$${recargo})`);
+            }
+            toppingExtra = extrasArray.join(" / ");
+        } else if (prod === "Frappé") {
+            tamano = document.getElementById("frappeTamanoSelect").value;
+            const leche = document.getElementById("frappeLecheSelect").value;
+            const heladoExtra = document.getElementById("frappeHeladoSelect").value;
+            const shot = document.getElementById("frappeShotSelect").value;
+            precio = CATALOGO[prod][variante][tamano];
+            saborBase = variante;
+
+            let detallesExtras = [];
+            if (leche === "Deslactosada") {
+                precio += 5;
+                detallesExtras.push(`Leche ${leche} (+$5)`);
+            } else {
+                detallesExtras.push(`Leche ${leche}`);
+            }
+
+            if (heladoExtra === "Con Helado Suave") {
+                precio += 15;
+                detallesExtras.push("Helado Suave Extra (+ $15)");
+            }
+
+            if (shot === "Con Shot Extra") {
+                precio += 15;
+                detallesExtras.push("Shot Extra Espresso (+$15)");
+            }
+            toppingExtra = detallesExtras.join(" / ");
+        } else if (prod === "Café") {
+            tamano = document.getElementById("cafeTamanoSelect").value;
+            const temp = document.getElementById("cafeTemperaturaSelect").value;
+            const leche = document.getElementById("cafeLecheSelect").value;
+            const shot = document.getElementById("cafeShotSelect").value;
+
+            precio = CATALOGO[prod][variante][tamano];
+            saborBase = variante;
+
+            let detallesExtras = [temp];
+            if (variante !== "Americano") {
+                if (leche === "Deslactosada") {
+                    precio += 5;
+                    detallesExtras.push(`Leche ${leche} (+$5)`);
+                } else {
+                    detallesExtras.push(`Leche ${leche}`);
+                }
+            }
+            if (shot === "Con Shot Extra") {
+                precio += 15;
+                detallesExtras.push("Shot Extra Espresso (+$15)");
+            }
+            toppingExtra = detallesExtras.join(" / ");
+        } else {
+            precio = CATALOGO[prod][variante];
+        }
+
+        carrito.push({
+            producto: prod,
+            sabor_base: saborBase,
+            tamano: tamano,
+            fruta: fruta,
+            topping_extra: toppingExtra,
+            cantidad: cantidad,
+            precio: precio,
+            subtotal: precio * cantidad
+        });
+
+        renderCarrito();
+    }
+
+    function eliminarItem(index) {
+        carrito.splice(index, 1);
+        renderCarrito();
+    }
+
+    function renderCarrito() {
+        const tbody = document.getElementById("carritoBody");
+        tbody.innerHTML = "";
+        let total = 0;
+
+        carrito.forEach((item, index) => {
+            total += item.subtotal;
+            tbody.innerHTML += `
+                <tr>
+                    <td><strong>${item.producto}</strong></td>
+                    <td>${item.sabor_base}</td>
+                    <td>${item.tamano}</td>
+                    <td>${item.fruta}</td>
+                    <td>${item.topping_extra}</td>
+                    <td class="text-center">${item.cantidad}</td>
+                    <td class="text-right">$${item.precio.toFixed(2)}</td>
+                    <td class="text-right">$${item.subtotal.toFixed(2)}</td>
+                    <td class="text-center">
+                        <button class="btn-delete" onclick="eliminarItem(${index})">❌</button>
+                    </td>
+                </tr>
+            `;
+        });
+
+        document.getElementById("totalDisplay").textContent = `TOTAL: $${total.toFixed(2)}`;
+    }
+
+    async function registrarEnGoogleSheets() {
+        if (carrito.length === 0) {
+            alert("El carrito está vacío.");
+            return;
+        }
+
+        if (!inventarioCargado) {
+            alert("⚠️ No se pudo cargar el inventario de la nube, por eso no se puede validar el stock.\nRevisa la conexión y presiona \"🔄 Sincronizar\" en el Mini Inventario antes de cobrar.");
+            return;
+        }
+
+        let reqVortices = 0;
+        let reqGalletas = 0;
+        let reqCroissants = 0;
+
+        carrito.forEach(item => {
+            if (item.producto === "Vórtice") {
+                reqVortices += (item.tamano === "Baby") ? (item.cantidad * 0.5) : (item.cantidad * 1);
+            } else if (item.producto === "Cookie Sandwich") {
+                reqGalletas += (item.cantidad * 2);
+            } else if (item.producto === "Galletas de temporada") {
+                reqGalletas += item.cantidad;
+            } else if (item.producto === "Ice Croissant") {
+                reqCroissants += item.cantidad;
+            }
+        });
+
+        if (reqVortices > stockVortices) {
+            alert(`Stock insuficiente de Vórtices. Requieres ${reqVortices} porciones y dispones de ${stockVortices}.`);
+            return;
+        }
+
+        if (reqGalletas > stockGalletas) {
+            alert(`Stock insuficiente de Galletas. Requieres ${reqGalletas} unidades y dispones de ${stockGalletas}.`);
+            return;
+        }
+
+        if (reqCroissants > stockCroissants) {
+            alert(`Stock insuficiente de Croissants. Requieres ${reqCroissants} piezas y dispones de ${stockCroissants}.`);
+            return;
+        }
+
+        const btnCobrar = document.getElementById("btnCobrar");
+        btnCobrar.disabled = true;
+        btnCobrar.textContent = "⏳ Guardando...";
+
+        let totalVenta = carrito.reduce((acc, item) => acc + item.subtotal, 0);
+
+        let payloadItems = carrito.map(item => ({
+            producto: item.producto,
+            variante: item.sabor_base,
+            tamano: item.tamano,
+            fruta: item.fruta,
+            toppingExtra: item.topping_extra,
+            cantidad: item.cantidad,
+            precioUnitario: item.precio,
+            subtotal: item.subtotal
+        }));
+
+        let payload = {
+            fecha: obtenerFechaFormateada(),
+            metodoPago: document.getElementById("metodoPagoSelect").value,
+            total: totalVenta,
+            items: payloadItems,
+            descuentoInventario: {
+                reqVortices: reqVortices,
+                reqGalletas: reqGalletas,
+                reqCroissants: reqCroissants,
+                reqPanMuerto: reqCroissants
+            }
+        };
+
+        try {
+            const data = await llamarServidor(payload, "POST");
+
+            if (data.status === "success") {
+                agregarComandaKDS(data.numOrden, payloadItems);
+
+                alert(`✅ Venta registrada exitosamente.\n📋 Venta N°: ${data.numOrden}\n🍳 Enviada a Comandas.`);
+                carrito = [];
+                renderCarrito();
+                seleccionarProducto("");
+                await cargarInventarioNube();
+            } else {
+                alert("❌ Error en el servidor: " + data.message);
+            }
+
+        } catch (error) {
+            alert("❌ Error al guardar la venta: " + error.message);
+        } finally {
+            btnCobrar.disabled = false;
+            btnCobrar.textContent = "☁️ Cobrar y Mandar a Comandas";
+        }
+    }
+
+    function agregarComandaKDS(numOrden, items) {
+        const nuevaComanda = {
+            id: Date.now(),
+            numOrden: numOrden,
+            timestamp: Date.now(),
+            estado: "preparando",
+            items: items
+        };
+
+        comandas.unshift(nuevaComanda);
+        guardarComandas();
+        renderKDS();
+    }
+
+    function guardarComandas() {
+        localStorage.setItem("vortice_comandas", JSON.stringify(comandas));
+    }
+
+    function cambiarEstadoComanda(id, nuevoEstado) {
+        const comanda = comandas.find(c => c.id === id);
+        if (comanda) {
+            if (nuevoEstado === "entregado") {
+                comandas = comandas.filter(c => c.id !== id);
+            } else {
+                comanda.estado = nuevoEstado;
+            }
+            guardarComandas();
+            renderKDS();
+        }
+    }
+
+    function renderKDS() {
+        const prepGrid = document.getElementById("kdsPrepGrid");
+        const readyGrid = document.getElementById("kdsReadyGrid");
+        prepGrid.innerHTML = "";
+        readyGrid.innerHTML = "";
+
+        let countPrep = 0;
+        let countReady = 0;
+        const ahora = Date.now();
+
+        comandas.forEach(comanda => {
+            const minutos = Math.floor((ahora - comanda.timestamp) / 60000);
+            const retrasado = minutos >= 7 && comanda.estado === "preparando";
+
+            let itemsHTML = comanda.items.map(it => {
+                let badges = [];
+                if (it.tamano !== "N/A") badges.push(`<span class="kds-badge">${it.tamano}</span>`);
+                if (it.fruta !== "N/A") {
+                    badges.push(`<span class="kds-badge ${it.fruta === 'Mixto' ? 'alert' : ''}">Fruta: ${it.fruta}</span>`);
+                }
+
+                if (it.toppingExtra !== "N/A") {
+                    const partes = it.toppingExtra.split(" / ");
+                    partes.forEach(p => {
+                        const esCritico = p.includes("Deslactosada") || p.includes("Sin Helado") || p.includes("Vaso Extra") || p.includes("Shot Extra") || p.includes("Sin untado");
+                        const esTaro = p.includes(HELADOS.temporada1) || p.includes(HELADOS.temporada3);
+
+                        if (esTaro) {
+                            badges.push(`<span class="kds-badge taro">🟣 ${p}</span>`);
+                        } else if (esCritico) {
+                            badges.push(`<span class="kds-badge alert">${p}</span>`);
+                        } else {
+                            badges.push(`<span class="kds-badge">${p}</span>`);
+                        }
+                    });
+                }
+
+                return `
+                    <div class="kds-item">
+                        <div class="kds-item-name">
+                            <span>${it.cantidad}x ${it.producto} (${it.variante})</span>
+                        </div>
+                        <div>${badges.join("")}</div>
+                    </div>
+                `;
+            }).join("");
+
+            let cardHTML = `
+                <div class="kds-card ${retrasado ? 'delayed' : ''}">
+                    <div class="kds-card-head">
+                        <span class="kds-order-num">#Orden ${comanda.numOrden}</span>
+                        <span class="kds-timer">⏱️ hace ${minutos} min</span>
+                    </div>
+                    <div>${itemsHTML}</div>
+                    <div class="kds-card-actions">
+                        ${comanda.estado === "preparando"
+                            ? `<button class="btn-kds-ready" onclick="cambiarEstadoComanda(${comanda.id}, 'listo')">✅ Marcar Listo</button>`
+                            : `<button class="btn-kds-deliver" onclick="cambiarEstadoComanda(${comanda.id}, 'entregado')">📦 Entregar y Quitar</button>`
+                        }
+                    </div>
+                </div>
+            `;
+
+            if (comanda.estado === "preparando") {
+                prepGrid.innerHTML += cardHTML;
+                countPrep++;
+            } else {
+                readyGrid.innerHTML += cardHTML;
+                countReady++;
+            }
+        });
+
+        document.getElementById("kdsCountPrep").textContent = countPrep;
+        document.getElementById("kdsCountReady").textContent = countReady;
+    }
+
+    function actualizarTiemposKDS() {
+        renderKDS();
+    }
+</script>
+
+</body>
+</html>
