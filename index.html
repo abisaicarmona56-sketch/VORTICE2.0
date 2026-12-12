@@ -423,6 +423,71 @@
             transition: background-color 0.2s;
         }
         .btn-quick-deduct:hover { background-color: var(--color4); }
+
+        /* Stock bajo */
+        .inventory-card.bajo { border: 2px solid var(--danger); background: #fdeeee; }
+        .inventory-card.bajo .inventory-count { color: var(--danger); }
+        .aviso-stock { font-size: 0.8rem; font-weight: bold; color: var(--danger); text-align: center; }
+
+        /* Cliente / lealtad */
+        .cliente-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            background: var(--color1);
+            border: 1px solid var(--color2);
+            border-radius: 8px;
+            padding: 12px 18px;
+            margin-bottom: 15px;
+        }
+        .cliente-bar input { width: 190px; }
+        .cliente-info { font-weight: bold; color: var(--color4); }
+        .cliente-info.premio { color: var(--success); }
+        .badge-beta {
+            font-size: 0.7rem; background: var(--color3); color: #fff;
+            padding: 2px 6px; border-radius: 10px; vertical-align: middle;
+        }
+        .btn-canje {
+            background: #fff; color: var(--color4); border: 1px solid var(--color3);
+            padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; margin-right: 4px;
+        }
+        .btn-canje.activo { background: var(--success); color: #fff; border-color: var(--success); }
+        tr.fila-canje td { background: #eef7ee; }
+
+        /* Cambio en efectivo */
+        .summary-bar { flex-wrap: wrap; gap: 15px; }
+        .pago-efectivo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+        .pago-efectivo input { width: 100px; }
+        .btn-billete {
+            background: #fff; color: var(--color5); border: 1px solid var(--color3);
+            padding: 6px 10px; border-radius: 6px; font-size: 0.85rem;
+        }
+        .btn-billete:hover { background: var(--color2); }
+        .cambio-display { font-size: 1.15rem; font-weight: bold; min-width: 150px; }
+        .cambio-display.ok { color: var(--success); }
+        .cambio-display.falta { color: var(--danger); }
+
+        /* Comandas compartidas */
+        .kds-sync { font-size: 0.8rem; color: #cbbfae; }
+        .kds-sync.error { color: #ff8a80; font-weight: bold; }
+        .kds-cliente { color: #ffffff; font-weight: bold; font-size: 0.95rem; }
+        .kds-card.nueva { animation: parpadeo 1s ease-in-out 3; }
+        @keyframes parpadeo { 50% { border-color: #ffca28; box-shadow: 0 0 14px #ffca28; } }
+
+        /* Resumen del mes */
+        .resumen-panel {
+            background: #fff; border: 2px solid var(--color3); border-radius: 8px;
+            padding: 18px; margin-bottom: 20px;
+        }
+        .resumen-panel h3 { margin: 0 0 12px; color: var(--color5); }
+        .resumen-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+        .resumen-dato { background: var(--color1); border-radius: 6px; padding: 10px; text-align: center; }
+        .resumen-dato span { display: block; font-size: 0.8rem; color: var(--color4); }
+        .resumen-dato strong { font-size: 1.2rem; color: var(--color5); }
+        .resumen-panel ol { margin: 6px 0 12px; padding-left: 22px; }
+        .resumen-acciones { display: flex; gap: 10px; flex-wrap: wrap; }
+        .resumen-acciones a { color: var(--color4); font-weight: bold; align-self: center; }
     </style>
 </head>
 <body>
@@ -437,8 +502,12 @@
         <button class="btn-corte" onclick="consultarCorte('transferencia')">📱 Transferencia</button>
         <button class="btn-corte" onclick="consultarCorte('tarjeta')">💳 Tarjeta</button>
         <button class="btn-corte" onclick="consultarCorte('todos')">🧾 Corte Completo</button>
+        <button class="btn-corte" id="btnResumenMes" onclick="verResumenMes()">📊 Resumen del Mes</button>
         <span class="display-corte" id="resultadoCorte"></span>
     </div>
+
+    <!-- PANEL DEL RESUMEN DEL MES (se llena al presionar "Resumen del Mes") -->
+    <div class="resumen-panel" id="resumenPanel" style="display:none;"></div>
 
     <!-- 3. CATÁLOGO TÁCTIL SUPERIOR -->
     <h2>1. Selecciona Producto</h2>
@@ -738,14 +807,35 @@
         <tbody id="carritoBody"></tbody>
     </table>
 
+    <!-- CLIENTE: nombre para la comanda y tarjeta de lealtad (beta) -->
+    <div class="cliente-bar">
+        <span class="corte-titulo">⭐ Cliente <span class="badge-beta">Lealtad beta</span></span>
+        <input type="tel" id="clienteTelInput" inputmode="numeric" placeholder="Teléfono (para puntos)" oninput="alCambiarTelefono()">
+        <input type="text" id="clienteNombreInput" maxlength="40" placeholder="Nombre (sale en la comanda)">
+        <button class="btn-corte" id="btnBuscarCliente" onclick="buscarClienteLealtad()">🔍 Ver puntos</button>
+        <button class="btn-corte" onclick="limpiarCliente()">✖ Limpiar</button>
+        <span class="cliente-info" id="clienteInfo"></span>
+    </div>
+
     <div class="summary-bar">
         <div>
             <label>Método de Pago:</label>
-            <select id="metodoPagoSelect">
+            <select id="metodoPagoSelect" onchange="actualizarCambio()">
                 <option value="Efectivo">Efectivo</option>
                 <option value="Tarjeta">Tarjeta</option>
                 <option value="Transferencia">Transferencia</option>
             </select>
+        </div>
+
+        <div class="pago-efectivo" id="pagoEfectivoGroup">
+            <label for="pagaConInput">Paga con:</label>
+            <input type="number" id="pagaConInput" min="0" step="1" placeholder="$" oninput="actualizarCambio()">
+            <button class="btn-billete" onclick="pagaCon(50)">$50</button>
+            <button class="btn-billete" onclick="pagaCon(100)">$100</button>
+            <button class="btn-billete" onclick="pagaCon(200)">$200</button>
+            <button class="btn-billete" onclick="pagaCon(500)">$500</button>
+            <button class="btn-billete" onclick="pagaCon('exacto')">Exacto</button>
+            <span class="cambio-display" id="cambioDisplay"></span>
         </div>
 
         <div class="total-display" id="totalDisplay">TOTAL: $0.00</div>
@@ -757,6 +847,7 @@
     <div class="kds-container">
         <div class="kds-header">
             <h2>Pantalla de Comandas de Preparación (KDS)</h2>
+            <span class="kds-sync" id="kdsSync">Conectando...</span>
         </div>
 
         <div class="kds-columns">
@@ -1062,6 +1153,33 @@
         return t ? t.precio : 0;
     }
 
+    // ===== TARJETA DE LEALTAD (BETA) =====
+    // El cliente gana 1 punto por compra (se configura en el Apps Script: PUNTOS_POR_COMPRA).
+    // Aquí se define cuántos puntos "cuesta" canjear cada producto (solo el producto base;
+    // los extras como toppings o vaso se cobran normal).
+    const PUNTOS_CANJE = {
+        "Vórtice": { "Original": 12, "Baby": 9 },
+        "Ice Croissant": 10,
+        "Sundae": 8,
+        "Cono": 3,
+        "Cookie Sandwich": 8,
+        "Galletas de temporada": 4,
+        "Frappé": 9,
+        "Café": 6,
+        "Bebidas": 3
+    };
+
+    // ===== ALERTA DE STOCK BAJO: la tarjeta se pone roja con esta cantidad o menos =====
+    const STOCK_MINIMO = {
+        vortices: 3,      // porciones
+        galletas: 6,      // unidades
+        croissants: 3,    // piezas
+        bolsasHelado: 1   // bolsas
+    };
+
+    // Cada cuánto se revisan las comandas compartidas (milisegundos)
+    const INTERVALO_COMANDAS = 10000;
+
     let carrito = [];
     let stockVortices = 0;
     let stockGalletas = 0;
@@ -1070,19 +1188,14 @@
     let inventarioCargado = false;
 
     let productoActual = "";
-    let comandas = cargarComandasGuardadas();
+    let comandas = [];
+    let comandasVistas = null;      // ids ya mostrados, para avisar de pedidos nuevos
+    let ultimaSyncComandas = 0;
+    let errorSyncComandas = false;
+    let clienteActual = null;       // { telefono, nombre, puntos } después de "Ver puntos"
 
-    // Lee las comandas guardadas; si están dañadas empieza vacío en vez de romper la página
-    function cargarComandasGuardadas() {
-        try {
-            const datos = JSON.parse(localStorage.getItem("vortice_comandas") || "[]");
-            return Array.isArray(datos) ? datos : [];
-        } catch (e) {
-            console.error("Comandas guardadas dañadas, se reinician:", e);
-            localStorage.removeItem("vortice_comandas");
-            return [];
-        }
-    }
+    // Las comandas ahora viven en Sheets; se borra la copia vieja de este navegador
+    localStorage.removeItem("vortice_comandas");
 
     window.onload = function() {
         renderCatalogoNav();
@@ -1117,8 +1230,11 @@
         seleccionarProducto("");
         cargarInventarioNube();
         cargarGastosHoy();
-        renderKDS();
+        renderCarrito();
+        cargarComandas();
+        setInterval(() => { if (!document.hidden) cargarComandas(); }, INTERVALO_COMANDAS);
         setInterval(actualizarTiemposKDS, 30000);
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) cargarComandas(); });
     };
 
     function renderCatalogoNav() {
@@ -1382,10 +1498,37 @@
     }
 
     function renderStock() {
-        document.getElementById("stockVorticeDisplay").textContent = `${stockVortices} porc.`;
-        document.getElementById("stockCookieDisplay").textContent = `${stockGalletas} unids`;
-        document.getElementById("stockCroissantDisplay").textContent = `${stockCroissants} piezas`;
-        document.getElementById("stockBolsasHeladoDisplay").textContent = `${stockBolsasHelado} bolsas`;
+        const tarjetas = [
+            ["stockVorticeDisplay", stockVortices, "porc.", STOCK_MINIMO.vortices],
+            ["stockCookieDisplay", stockGalletas, "unids", STOCK_MINIMO.galletas],
+            ["stockCroissantDisplay", stockCroissants, "piezas", STOCK_MINIMO.croissants],
+            ["stockBolsasHeladoDisplay", stockBolsasHelado, "bolsas", STOCK_MINIMO.bolsasHelado]
+        ];
+        tarjetas.forEach(([id, cantidad, unidad, minimo]) => {
+            const display = document.getElementById(id);
+            const tarjeta = display.closest(".inventory-card");
+            const bajo = cantidad <= minimo;
+            display.textContent = `${cantidad} ${unidad}`;
+            tarjeta.classList.toggle("bajo", bajo);
+
+            let aviso = tarjeta.querySelector(".aviso-stock");
+            if (bajo && !aviso) {
+                aviso = document.createElement("div");
+                aviso.className = "aviso-stock";
+                display.after(aviso);
+            }
+            if (aviso) aviso.textContent = bajo ? `⚠️ Stock bajo (mínimo ${minimo})` : "";
+        });
+    }
+
+    // Lista de productos con stock bajo, para avisar después de cobrar
+    function productosConStockBajo() {
+        const lista = [];
+        if (stockVortices <= STOCK_MINIMO.vortices) lista.push(`Vórtices: ${stockVortices} porc.`);
+        if (stockGalletas <= STOCK_MINIMO.galletas) lista.push(`Galletas: ${stockGalletas} unids`);
+        if (stockCroissants <= STOCK_MINIMO.croissants) lista.push(`Croissants: ${stockCroissants} piezas`);
+        if (stockBolsasHelado <= STOCK_MINIMO.bolsasHelado) lista.push(`Bolsas de helado: ${stockBolsasHelado}`);
+        return lista;
     }
 
     async function ajustarStockNube(tipo, valorDirecto = null) {
@@ -1575,6 +1718,7 @@
         }
 
         let precio = 0;
+        let precioBase = 0; // precio del producto sin extras (lo que cubre un canje)
         let saborBase = variante;
         let tamano = "N/A";
         let fruta = "N/A";
@@ -1582,7 +1726,7 @@
 
         if (prod === "Vórtice") {
             tamano = document.getElementById("vorticeTamanoSelect").value;
-            precio = CATALOGO[prod][variante][tamano];
+            precio = precioBase = CATALOGO[prod][variante][tamano];
             saborBase = variante;
             fruta = document.getElementById("vorticeFrutaSelect").value;
             const helado = document.getElementById("vorticeHeladoSelect").value;
@@ -1612,7 +1756,7 @@
             }
             toppingExtra = detalles.join(" / ");
         } else if (prod === "Ice Croissant") {
-            precio = CATALOGO[prod][variante];
+            precio = precioBase = CATALOGO[prod][variante];
             saborBase = variante;
             fruta = document.getElementById("croissantFrutaSelect").value;
             const helado = document.getElementById("croissantHeladoSelect").value;
@@ -1638,7 +1782,7 @@
             toppingExtra = detalles.join(" / ");
         } else if (prod === "Sundae") {
             const tipoSundae = document.getElementById("sundaeTipoSelect").value;
-            precio = CATALOGO["Sundae"][tipoSundae][variante];
+            precio = precioBase = CATALOGO["Sundae"][tipoSundae][variante];
             saborBase = variante;
 
             const heladoSundae = document.getElementById("sundaeHeladoSelect").value;
@@ -1671,7 +1815,7 @@
             }
             toppingExtra = extrasArray.length > 0 ? extrasArray.join(" / ") : "N/A";
         } else if (prod === "Cono") {
-            precio = CATALOGO[prod][variante];
+            precio = precioBase = CATALOGO[prod][variante];
             const heladoCono = document.getElementById("conoHeladoSelect").value;
             let detallesCono = [];
 
@@ -1685,7 +1829,7 @@
 
             toppingExtra = detallesCono.join(" / ");
         } else if (prod === "Cookie Sandwich") {
-            precio = CATALOGO[prod][variante];
+            precio = precioBase = CATALOGO[prod][variante];
             const heladoCookie = document.getElementById("cookieHeladoSelect").value;
             let topIncluido = document.getElementById("cookieToppingSelect").value;
             let topExtra = document.getElementById("cookieExtraToppingSelect").value;
@@ -1707,7 +1851,7 @@
             const leche = document.getElementById("frappeLecheSelect").value;
             const heladoExtra = document.getElementById("frappeHeladoSelect").value;
             const shot = document.getElementById("frappeShotSelect").value;
-            precio = CATALOGO[prod][variante][tamano];
+            precio = precioBase = CATALOGO[prod][variante][tamano];
             saborBase = variante;
 
             let detallesExtras = [];
@@ -1734,7 +1878,7 @@
             const leche = document.getElementById("cafeLecheSelect").value;
             const shot = document.getElementById("cafeShotSelect").value;
 
-            precio = CATALOGO[prod][variante][tamano];
+            precio = precioBase = CATALOGO[prod][variante][tamano];
             saborBase = variante;
 
             let detallesExtras = [temp];
@@ -1752,7 +1896,7 @@
             }
             toppingExtra = detallesExtras.join(" / ");
         } else {
-            precio = CATALOGO[prod][variante];
+            precio = precioBase = CATALOGO[prod][variante];
         }
 
         carrito.push({
@@ -1763,6 +1907,9 @@
             topping_extra: toppingExtra,
             cantidad: cantidad,
             precio: precio,
+            precio_base: precioBase,
+            canje: false,
+            puntos_canje: 0,
             subtotal: precio * cantidad
         });
 
@@ -1774,31 +1921,239 @@
         renderCarrito();
     }
 
+    function totalCarrito() {
+        return carrito.reduce((acc, item) => acc + item.subtotal, 0);
+    }
+
     function renderCarrito() {
         const tbody = document.getElementById("carritoBody");
         tbody.innerHTML = "";
-        let total = 0;
 
         carrito.forEach((item, index) => {
-            total += item.subtotal;
+            item.subtotal = item.precio * item.cantidad - (item.canje ? item.precio_base : 0);
+            const costo = puntosParaCanjear(item);
+            const botonCanje = (clienteActual && costo > 0)
+                ? `<button class="btn-canje ${item.canje ? 'activo' : ''}" onclick="alternarCanje(${index})"
+                       title="Canjear 1 pieza con puntos">🎁 ${item.canje ? 'Canjeado' : costo + ' pts'}</button>`
+                : "";
+            const notaCanje = item.canje
+                ? `<br><small>🎁 1 pieza canjeada (-$${item.precio_base.toFixed(2)}, ${item.puntos_canje} pts)</small>`
+                : "";
             tbody.innerHTML += `
-                <tr>
+                <tr class="${item.canje ? 'fila-canje' : ''}">
                     <td><strong>${item.producto}</strong></td>
                     <td>${item.sabor_base}</td>
                     <td>${item.tamano}</td>
                     <td>${item.fruta}</td>
-                    <td>${item.topping_extra}</td>
+                    <td>${item.topping_extra}${notaCanje}</td>
                     <td class="text-center">${item.cantidad}</td>
                     <td class="text-right">$${item.precio.toFixed(2)}</td>
                     <td class="text-right">$${item.subtotal.toFixed(2)}</td>
                     <td class="text-center">
+                        ${botonCanje}
                         <button class="btn-delete" onclick="eliminarItem(${index})">❌</button>
                     </td>
                 </tr>
             `;
         });
 
-        document.getElementById("totalDisplay").textContent = `TOTAL: $${total.toFixed(2)}`;
+        document.getElementById("totalDisplay").textContent = `TOTAL: $${totalCarrito().toFixed(2)}`;
+        actualizarCambio();
+    }
+
+    // ===== CAMBIO EN EFECTIVO =====
+    function pagaCon(valor) {
+        const input = document.getElementById("pagaConInput");
+        input.value = valor === "exacto" ? totalCarrito().toFixed(2) : valor;
+        actualizarCambio();
+    }
+
+    // Devuelve el cambio, null si no se capturó con cuánto paga, o un número negativo si falta dinero
+    function calcularCambio() {
+        const pagaCon = parseFloat(document.getElementById("pagaConInput").value);
+        if (isNaN(pagaCon)) return null;
+        return Math.round((pagaCon - totalCarrito()) * 100) / 100;
+    }
+
+    function actualizarCambio() {
+        const esEfectivo = document.getElementById("metodoPagoSelect").value === "Efectivo";
+        document.getElementById("pagoEfectivoGroup").style.display = esEfectivo ? "flex" : "none";
+        const display = document.getElementById("cambioDisplay");
+        const cambio = calcularCambio();
+        display.className = "cambio-display";
+
+        if (!esEfectivo || cambio === null || carrito.length === 0) {
+            display.textContent = "";
+        } else if (cambio < 0) {
+            display.classList.add("falta");
+            display.textContent = `⚠️ Faltan $${Math.abs(cambio).toFixed(2)}`;
+        } else {
+            display.classList.add("ok");
+            display.textContent = `💵 Cambio: $${cambio.toFixed(2)}`;
+        }
+    }
+
+    // ===== TARJETA DE LEALTAD (BETA) =====
+    function textoPuntos(n) {
+        return `${n} ${n === 1 ? "punto" : "puntos"}`;
+    }
+
+    function puntosParaCanjear(item) {
+        const regla = PUNTOS_CANJE[item.producto];
+        if (typeof regla === "number") return regla;
+        if (regla && typeof regla[item.tamano] === "number") return regla[item.tamano];
+        return 0;
+    }
+
+    function puntosReservados(excluirIndex = -1) {
+        return carrito.reduce((acc, item, i) => acc + (item.canje && i !== excluirIndex ? item.puntos_canje : 0), 0);
+    }
+
+    function alternarCanje(index) {
+        const item = carrito[index];
+        if (!clienteActual) {
+            alert("Primero escribe el teléfono del cliente y presiona \"🔍 Ver puntos\".");
+            return;
+        }
+        if (item.canje) {
+            item.canje = false;
+            item.puntos_canje = 0;
+        } else {
+            const costo = puntosParaCanjear(item);
+            const disponibles = clienteActual.puntos - puntosReservados(index);
+            if (costo > disponibles) {
+                alert(`El cliente tiene ${disponibles} puntos disponibles y este canje necesita ${costo}.\nLe faltan ${costo - disponibles} puntos.`);
+                return;
+            }
+            item.canje = true;
+            item.puntos_canje = costo;
+        }
+        renderCarrito();
+        mostrarInfoCliente();
+    }
+
+    function telefonoNormalizado() {
+        const digitos = document.getElementById("clienteTelInput").value.replace(/\D/g, "");
+        return digitos.length >= 8 ? digitos.slice(-10) : "";
+    }
+
+    function mostrarInfoCliente(texto) {
+        const info = document.getElementById("clienteInfo");
+        info.classList.remove("premio");
+        if (texto !== undefined) {
+            info.textContent = texto;
+            return;
+        }
+        if (!clienteActual) {
+            info.textContent = "";
+            return;
+        }
+        const reservados = puntosReservados();
+        const libres = clienteActual.puntos - reservados;
+        const nombre = clienteActual.nombre || document.getElementById("clienteNombreInput").value.trim() || "Cliente";
+        let msg = clienteActual.nuevo
+            ? `🆕 ${nombre}: cliente nuevo, gana ${textoPuntos(clienteActual.puntosPorCompra)} con esta compra`
+            : `⭐ ${nombre}: ${textoPuntos(clienteActual.puntos)}`;
+        if (reservados > 0) msg += ` (usando ${reservados}, le quedan ${libres})`;
+        const minimo = Math.min(...Object.values(PUNTOS_CANJE).flatMap(v => typeof v === "number" ? [v] : Object.values(v)));
+        if (!clienteActual.nuevo && libres >= minimo) {
+            info.classList.add("premio");
+            msg += " 🎁 ¡Puede canjear! Usa los botones 🎁 de la orden";
+        }
+        info.textContent = msg;
+    }
+
+    async function buscarClienteLealtad() {
+        const tel = telefonoNormalizado();
+        if (!tel) {
+            alert("Escribe un teléfono válido (al menos 8 dígitos).");
+            document.getElementById("clienteTelInput").focus();
+            return;
+        }
+        const btn = document.getElementById("btnBuscarCliente");
+        btn.disabled = true;
+        mostrarInfoCliente("Buscando...");
+        try {
+            const data = await llamarServidor({ accion: "cliente", telefono: tel });
+            clienteActual = {
+                telefono: data.telefono,
+                nombre: data.nombre,
+                puntos: Number(data.puntos) || 0,
+                nuevo: !data.encontrado,
+                puntosPorCompra: Number(data.puntosPorCompra) || 1
+            };
+            const nombreInput = document.getElementById("clienteNombreInput");
+            if (!nombreInput.value.trim() && data.nombre) nombreInput.value = data.nombre;
+            renderCarrito();
+            mostrarInfoCliente();
+        } catch (e) {
+            clienteActual = null;
+            mostrarInfoCliente("❌ No se pudo consultar: " + e.message);
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    // Si cambian el teléfono después de buscar, los puntos ya no corresponden
+    function alCambiarTelefono() {
+        if (clienteActual && telefonoNormalizado() !== clienteActual.telefono) {
+            clienteActual = null;
+            carrito.forEach(item => { item.canje = false; item.puntos_canje = 0; });
+            renderCarrito();
+            mostrarInfoCliente("Presiona \"🔍 Ver puntos\" para consultar este teléfono.");
+        }
+    }
+
+    function limpiarCliente() {
+        document.getElementById("clienteTelInput").value = "";
+        document.getElementById("clienteNombreInput").value = "";
+        clienteActual = null;
+        carrito.forEach(item => { item.canje = false; item.puntos_canje = 0; });
+        renderCarrito();
+        mostrarInfoCliente();
+    }
+
+    // ===== RESUMEN DEL MES =====
+    async function verResumenMes() {
+        const panel = document.getElementById("resumenPanel");
+        const btn = document.getElementById("btnResumenMes");
+        btn.disabled = true;
+        btn.textContent = "⏳ Generando...";
+        panel.style.display = "block";
+        panel.innerHTML = "Generando el resumen del mes...";
+
+        try {
+            const r = await llamarServidor({ accion: "resumenMes" });
+            const m = n => formatearMoneda(n);
+            const top = (r.topProductos || []).map(p =>
+                `<li>${escaparHTML(p.nombre)}: <strong>${p.cantidad}</strong> pzas (${m(p.monto)})</li>`).join("")
+                || "<li>Sin ventas todavía</li>";
+            panel.innerHTML = `
+                <h3>📊 Resumen de ${escaparHTML(r.mes)} <small style="font-weight:normal;color:#888;">(actualizado ${escaparHTML(r.actualizado)})</small></h3>
+                <div class="resumen-grid">
+                    <div class="resumen-dato"><span>Ventas</span><strong>${m(r.totalVentas)}</strong></div>
+                    <div class="resumen-dato"><span>Órdenes</span><strong>${r.ordenes}</strong></div>
+                    <div class="resumen-dato"><span>Ticket promedio</span><strong>${m(r.ticketPromedio)}</strong></div>
+                    <div class="resumen-dato"><span>Gastos</span><strong>${m(r.totalGastos)}</strong></div>
+                    <div class="resumen-dato"><span>Neto</span><strong>${m(r.neto)}</strong></div>
+                    <div class="resumen-dato"><span>Mejor día</span><strong>${r.mejorDia ? escaparHTML(r.mejorDia.dia) : "—"}</strong></div>
+                    <div class="resumen-dato"><span>Hora pico</span><strong>${r.horaPico ? escaparHTML(r.horaPico.hora) : "—"}</strong></div>
+                    <div class="resumen-dato"><span>Canjes de lealtad</span><strong>${r.canjes}</strong></div>
+                </div>
+                <strong>🏆 Más vendidos</strong>
+                <ol>${top}</ol>
+                <div class="resumen-acciones">
+                    <a href="${encodeURI(r.url)}" target="_blank" rel="noopener">📄 Ver el resumen completo en Sheets</a>
+                    <button class="btn-corte" onclick="document.getElementById('resumenPanel').style.display='none'">Cerrar</button>
+                </div>
+            `;
+        } catch (e) {
+            panel.innerHTML = `❌ No se pudo generar el resumen: ${escaparHTML(e.message)}
+                <button class="btn-corte" onclick="document.getElementById('resumenPanel').style.display='none'">Cerrar</button>`;
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "📊 Resumen del Mes";
+        }
     }
 
     async function registrarEnGoogleSheets() {
@@ -1843,27 +2198,50 @@
             return;
         }
 
+        const metodoPago = document.getElementById("metodoPagoSelect").value;
+        const cambio = metodoPago === "Efectivo" ? calcularCambio() : null;
+        if (cambio !== null && cambio < 0) {
+            alert(`⚠️ El pago no alcanza: faltan $${Math.abs(cambio).toFixed(2)}.\nCorrige el campo "Paga con" o déjalo vacío.`);
+            return;
+        }
+
+        const telefono = telefonoNormalizado();
+        const nombreCliente = document.getElementById("clienteNombreInput").value.trim();
+        const hayCanjes = carrito.some(item => item.canje);
+        if (hayCanjes && (!clienteActual || clienteActual.telefono !== telefono)) {
+            alert("Para canjear puntos, presiona \"🔍 Ver puntos\" con el teléfono del cliente.");
+            return;
+        }
+        if (document.getElementById("clienteTelInput").value.trim() && !telefono) {
+            alert("El teléfono del cliente no es válido (al menos 8 dígitos). Corrígelo o bórralo.");
+            return;
+        }
+
         const btnCobrar = document.getElementById("btnCobrar");
         btnCobrar.disabled = true;
         btnCobrar.textContent = "⏳ Guardando...";
 
-        let totalVenta = carrito.reduce((acc, item) => acc + item.subtotal, 0);
+        let totalVenta = totalCarrito();
 
         let payloadItems = carrito.map(item => ({
             producto: item.producto,
             variante: item.sabor_base,
             tamano: item.tamano,
             fruta: item.fruta,
-            toppingExtra: item.topping_extra,
+            toppingExtra: item.canje
+                ? `${item.topping_extra === "N/A" ? "" : item.topping_extra + " / "}🎁 CANJE LEALTAD 1 pza (-$${item.precio_base.toFixed(2)})`
+                : item.topping_extra,
             cantidad: item.cantidad,
             precioUnitario: item.precio,
-            subtotal: item.subtotal
+            subtotal: item.subtotal,
+            puntosCanje: item.canje ? item.puntos_canje : 0
         }));
 
         let payload = {
             fecha: obtenerFechaFormateada(),
-            metodoPago: document.getElementById("metodoPagoSelect").value,
+            metodoPago: metodoPago,
             total: totalVenta,
+            cliente: { telefono: telefono, nombre: nombreCliente },
             items: payloadItems,
             descuentoInventario: {
                 reqVortices: reqVortices,
@@ -1877,13 +2255,22 @@
             const data = await llamarServidor(payload, "POST");
 
             if (data.status === "success") {
-                agregarComandaKDS(data.numOrden, payloadItems);
+                let mensaje = `✅ Venta registrada exitosamente.\n📋 Venta N°: ${data.numOrden}\n🍳 Enviada a Comandas.`;
+                if (cambio !== null) mensaje += `\n💵 Cambio a entregar: $${cambio.toFixed(2)}`;
+                if (data.puntosCliente !== null && data.puntosCliente !== undefined) {
+                    mensaje += `\n⭐ ${nombreCliente || "El cliente"} ahora tiene ${textoPuntos(data.puntosCliente)}.`;
+                }
 
-                alert(`✅ Venta registrada exitosamente.\n📋 Venta N°: ${data.numOrden}\n🍳 Enviada a Comandas.`);
                 carrito = [];
-                renderCarrito();
+                document.getElementById("pagaConInput").value = "";
+                limpiarCliente();
                 seleccionarProducto("");
+                cargarComandas();
                 await cargarInventarioNube();
+
+                const bajos = productosConStockBajo();
+                if (bajos.length) mensaje += `\n\n⚠️ STOCK BAJO:\n- ${bajos.join("\n- ")}`;
+                alert(mensaje);
             } else {
                 alert("❌ Error en el servidor: " + data.message);
             }
@@ -1896,35 +2283,79 @@
         }
     }
 
-    function agregarComandaKDS(numOrden, items) {
-        const nuevaComanda = {
-            id: Date.now(),
-            numOrden: numOrden,
-            timestamp: Date.now(),
-            estado: "preparando",
-            items: items
-        };
+    // ===== COMANDAS COMPARTIDAS (se guardan en Sheets y las ven todos los dispositivos) =====
+    let cargandoComandas = false;
+    let comandasNuevas = new Set();
 
-        comandas.unshift(nuevaComanda);
-        guardarComandas();
-        renderKDS();
-    }
+    async function cargarComandas() {
+        if (cargandoComandas) return;
+        cargandoComandas = true;
+        try {
+            const data = await llamarServidor({ accion: "comandas" });
+            const lista = Array.isArray(data.comandas) ? data.comandas : [];
 
-    function guardarComandas() {
-        localStorage.setItem("vortice_comandas", JSON.stringify(comandas));
-    }
-
-    function cambiarEstadoComanda(id, nuevoEstado) {
-        const comanda = comandas.find(c => c.id === id);
-        if (comanda) {
-            if (nuevoEstado === "entregado") {
-                comandas = comandas.filter(c => c.id !== id);
-            } else {
-                comanda.estado = nuevoEstado;
+            // Avisar de pedidos que llegaron desde otro dispositivo (o de esta misma caja)
+            comandasNuevas = new Set();
+            if (comandasVistas) {
+                lista.forEach(c => { if (!comandasVistas.has(c.id)) comandasNuevas.add(c.id); });
+                if (comandasNuevas.size > 0) sonarAviso();
             }
-            guardarComandas();
+            comandasVistas = new Set(lista.map(c => c.id));
+
+            comandas = lista;
+            ultimaSyncComandas = Date.now();
+            errorSyncComandas = false;
+        } catch (e) {
+            console.error("Error al cargar comandas:", e);
+            errorSyncComandas = true;
+        } finally {
+            cargandoComandas = false;
             renderKDS();
         }
+    }
+
+    async function cambiarEstadoComanda(id, nuevoEstado) {
+        // Se actualiza en pantalla de inmediato y luego se guarda en Sheets
+        const comanda = comandas.find(c => c.id === id);
+        if (!comanda) return;
+        if (nuevoEstado === "entregado") {
+            comandas = comandas.filter(c => c.id !== id);
+        } else {
+            comanda.estado = nuevoEstado;
+        }
+        renderKDS();
+
+        try {
+            const data = await llamarServidor({ accion: "estadoComanda", id: id, estado: nuevoEstado }, "POST");
+            if (Array.isArray(data.comandas)) {
+                comandas = data.comandas;
+                comandasVistas = new Set(comandas.map(c => c.id));
+                ultimaSyncComandas = Date.now();
+                errorSyncComandas = false;
+                renderKDS();
+            }
+        } catch (e) {
+            alert("❌ No se pudo guardar el cambio de la comanda: " + e.message);
+            cargarComandas();
+        }
+    }
+
+    // Pitido corto para avisar de un pedido nuevo (el navegador lo permite después del primer clic)
+    let contextoAudio = null;
+    function sonarAviso() {
+        try {
+            contextoAudio = contextoAudio || new (window.AudioContext || window.webkitAudioContext)();
+            [0, 0.25].forEach(retraso => {
+                const osc = contextoAudio.createOscillator();
+                const vol = contextoAudio.createGain();
+                osc.frequency.value = 880;
+                vol.gain.value = 0.15;
+                osc.connect(vol);
+                vol.connect(contextoAudio.destination);
+                osc.start(contextoAudio.currentTime + retraso);
+                osc.stop(contextoAudio.currentTime + retraso + 0.15);
+            });
+        } catch (e) { /* sin audio disponible */ }
     }
 
     function renderKDS() {
@@ -1943,14 +2374,15 @@
 
             let itemsHTML = comanda.items.map(it => {
                 let badges = [];
-                if (it.tamano !== "N/A") badges.push(`<span class="kds-badge">${it.tamano}</span>`);
+                if (it.tamano !== "N/A") badges.push(`<span class="kds-badge">${escaparHTML(it.tamano)}</span>`);
                 if (it.fruta !== "N/A") {
-                    badges.push(`<span class="kds-badge ${it.fruta === 'Mixto' ? 'alert' : ''}">Fruta: ${it.fruta}</span>`);
+                    badges.push(`<span class="kds-badge ${it.fruta === 'Mixto' ? 'alert' : ''}">Fruta: ${escaparHTML(it.fruta)}</span>`);
                 }
 
                 if (it.toppingExtra !== "N/A") {
-                    const partes = it.toppingExtra.split(" / ");
-                    partes.forEach(p => {
+                    const partes = String(it.toppingExtra).split(" / ");
+                    partes.forEach(parte => {
+                        const p = escaparHTML(parte);
                         const esCritico = p.includes("Deslactosada") || p.includes("Sin Helado") || p.includes("Vaso Extra") || p.includes("Shot Extra") || p.includes("Sin untado");
                         const esTaro = p.includes(HELADOS.temporada1) || p.includes(HELADOS.temporada3);
 
@@ -1967,24 +2399,29 @@
                 return `
                     <div class="kds-item">
                         <div class="kds-item-name">
-                            <span>${it.cantidad}x ${it.producto} (${it.variante})</span>
+                            <span>${escaparHTML(it.cantidad)}x ${escaparHTML(it.producto)} (${escaparHTML(it.variante)})</span>
                         </div>
                         <div>${badges.join("")}</div>
                     </div>
                 `;
             }).join("");
 
+            const idSeguro = String(comanda.id).replace(/[^\w-]/g, "");
+            const nombreCliente = comanda.cliente
+                ? `<div class="kds-cliente">👤 ${escaparHTML(comanda.cliente)}</div>`
+                : "";
             let cardHTML = `
-                <div class="kds-card ${retrasado ? 'delayed' : ''}">
+                <div class="kds-card ${retrasado ? 'delayed' : ''} ${comandasNuevas.has(comanda.id) ? 'nueva' : ''}">
                     <div class="kds-card-head">
-                        <span class="kds-order-num">#Orden ${comanda.numOrden}</span>
-                        <span class="kds-timer">⏱️ hace ${minutos} min</span>
+                        <span class="kds-order-num">#Orden ${escaparHTML(comanda.numOrden)}</span>
+                        <span class="kds-timer">⏱️ hace ${Math.max(0, minutos)} min</span>
                     </div>
+                    ${nombreCliente}
                     <div>${itemsHTML}</div>
                     <div class="kds-card-actions">
                         ${comanda.estado === "preparando"
-                            ? `<button class="btn-kds-ready" onclick="cambiarEstadoComanda(${comanda.id}, 'listo')">✅ Marcar Listo</button>`
-                            : `<button class="btn-kds-deliver" onclick="cambiarEstadoComanda(${comanda.id}, 'entregado')">📦 Entregar y Quitar</button>`
+                            ? `<button class="btn-kds-ready" onclick="cambiarEstadoComanda('${idSeguro}', 'listo')">✅ Marcar Listo</button>`
+                            : `<button class="btn-kds-deliver" onclick="cambiarEstadoComanda('${idSeguro}', 'entregado')">📦 Entregar y Quitar</button>`
                         }
                     </div>
                 </div>
@@ -2001,6 +2438,16 @@
 
         document.getElementById("kdsCountPrep").textContent = countPrep;
         document.getElementById("kdsCountReady").textContent = countReady;
+
+        const sync = document.getElementById("kdsSync");
+        if (errorSyncComandas) {
+            sync.className = "kds-sync error";
+            sync.textContent = "⚠️ Sin conexión: las comandas pueden no estar al día";
+        } else if (ultimaSyncComandas) {
+            const hora = new Date(ultimaSyncComandas).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+            sync.className = "kds-sync";
+            sync.textContent = `🔄 Compartidas · actualizado ${hora}`;
+        }
     }
 
     function actualizarTiemposKDS() {
