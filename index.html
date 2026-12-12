@@ -402,6 +402,7 @@
         }
 
         .inventory-header { display: flex; justify-content: space-between; align-items: center; }
+        .inventory-header h2 { margin-top: 0; }
         .inventory-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 15px; }
         .inventory-card { background: #ffffff; border: 1px solid var(--color3); border-radius: 8px; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
         .inventory-card h3 { margin: 0; font-size: 0.95rem; color: var(--color5); }
@@ -423,6 +424,31 @@
             transition: background-color 0.2s;
         }
         .btn-quick-deduct:hover { background-color: var(--color4); }
+
+        /* Pestañas de la página */
+        .pestanas-nav {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            border-bottom: 3px solid var(--color3);
+            flex-wrap: wrap;
+        }
+        .btn-pestana {
+            background: var(--color1);
+            color: var(--color5);
+            border: 2px solid var(--color2);
+            border-bottom: none;
+            border-radius: 10px 10px 0 0;
+            padding: 12px 22px;
+            font-size: 1.05rem;
+            margin-bottom: -3px;
+        }
+        .btn-pestana:hover { background: #fdfaf5; }
+        .btn-pestana.active { background: var(--color4); color: #ffffff; border-color: var(--color4); }
+        .pestana { display: none; }
+        .pestana.active { display: block; }
+        .pestana > .gastos-section:first-child,
+        .pestana > .inventory-section:first-child { margin-top: 0; }
 
         /* Stock bajo */
         .inventory-card.bajo { border: 2px solid var(--danger); background: #fdeeee; }
@@ -495,478 +521,494 @@
 <div class="container">
     <h1>Vórtice - Punto de Venta & Comandas</h1>
 
-    <!-- 2. BARRA DE CORTE DE CAJA -->
-    <div class="corte-bar">
-        <span class="corte-titulo">📊 Total de Hoy:</span>
-        <button class="btn-corte" onclick="consultarCorte('efectivo')">💵 Efectivo</button>
-        <button class="btn-corte" onclick="consultarCorte('transferencia')">📱 Transferencia</button>
-        <button class="btn-corte" onclick="consultarCorte('tarjeta')">💳 Tarjeta</button>
-        <button class="btn-corte" onclick="consultarCorte('todos')">🧾 Corte Completo</button>
-        <button class="btn-corte" id="btnResumenMes" onclick="verResumenMes()">📊 Resumen del Mes</button>
-        <span class="display-corte" id="resultadoCorte"></span>
-    </div>
+    <!-- PESTAÑAS DE LA PÁGINA -->
+    <nav class="pestanas-nav">
+        <button class="btn-pestana" id="tab-venta" onclick="mostrarPestana('venta')">🛒 Venta</button>
+        <button class="btn-pestana" id="tab-caja" onclick="mostrarPestana('caja')">💰 Caja</button>
+        <button class="btn-pestana" id="tab-inventario" onclick="mostrarPestana('inventario')">📦 Inventario <span id="avisoInventarioTab"></span></button>
+    </nav>
 
-    <!-- PANEL DEL RESUMEN DEL MES (se llena al presionar "Resumen del Mes") -->
-    <div class="resumen-panel" id="resumenPanel" style="display:none;"></div>
+    <!-- ===== PESTAÑA: VENTA ===== -->
+    <section class="pestana" id="pestana-venta">
+        <!-- 3. CATÁLOGO TÁCTIL SUPERIOR -->
+        <h2>1. Selecciona Producto</h2>
+        <div class="catalogo-nav" id="catalogoNav"></div>
 
-    <!-- 3. CATÁLOGO TÁCTIL SUPERIOR -->
-    <h2>1. Selecciona Producto</h2>
-    <div class="catalogo-nav" id="catalogoNav"></div>
-
-    <!-- 4. PANEL DE PERSONALIZACIÓN -->
-    <div class="panel-personalizacion" id="panelPersonalizacion">
-        <h2 id="tituloProductoSeleccionado" style="margin-top:0; border:none; padding:0; margin-bottom:15px;">Selecciona un producto arriba</h2>
+        <!-- 4. PANEL DE PERSONALIZACIÓN -->
+        <div class="panel-personalizacion" id="panelPersonalizacion">
+            <h2 id="tituloProductoSeleccionado" style="margin-top:0; border:none; padding:0; margin-bottom:15px;">Selecciona un producto arriba</h2>
         
-        <div id="mensajeSinSeleccion" style="text-align: center; padding: 25px 10px; color: var(--color4); font-weight: bold; font-size: 1.05rem;">
-         Toca alguno de los productos de la barra superior para abrir sus opciones de preparación.
-        </div>
-
-        <div class="grid-form" id="formularioCampos" style="display:none;">
-            <!-- Tamaño Vórtice -->
-            <div id="vorticeTamanoGroup" class="form-group extra-options" style="display:none;">
-                <label>Tamaño</label>
-                <select id="vorticeTamanoSelect">
-                    <option value="Original">Original</option>
-                    <option value="Baby">Baby</option>
-                </select>
+            <div id="mensajeSinSeleccion" style="text-align: center; padding: 25px 10px; color: var(--color4); font-weight: bold; font-size: 1.05rem;">
+             Toca alguno de los productos de la barra superior para abrir sus opciones de preparación.
             </div>
 
-            <!-- Tamaño Frappé -->
-            <div id="frappeTamanoGroup" class="form-group extra-options" style="display:none;">
-                <label>Tamaño</label>
-                <select id="frappeTamanoSelect">
-                    <option value="Chico">Chico</option>
-                    <option value="Grande">Grande</option>
-                </select>
-            </div>
-
-            <!-- Categoría Sundae -->
-            <div id="sundaeTipoGroup" class="form-group extra-options" style="display:none;">
-                <label>Categoría de Sundae</label>
-                <select id="sundaeTipoSelect" onchange="alCambiarTipoSundae()">
-                    <option value="Clásico">Sundae Clásico</option>
-                    <option value="Especial">Sundae Especial</option>
-                </select>
-            </div>
-
-            <!-- Selector de Variante / Sabor -->
-            <div class="form-group" id="groupVariante">
-                <label id="labelVariante">Sabor / Tipo</label>
-                <select id="varianteSelect" onchange="alCambiarVariante()"></select>
-            </div>
-
-            <!-- Extras Vórtice -->
-            <div id="vorticeExtras" class="extra-options" style="display:none;">
-                <div class="form-group">
-                    <label>Fruta Incluida</label>
-                    <select id="vorticeFrutaSelect">
-                        <option value="Fresa">Fresa</option>
-                        <option value="Durazno en almíbar">Durazno en almíbar</option>
-                        <option value="Mixto">Mixto</option>
-                        <option value="Sin fruta">Sin fruta</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label>Helado Suave</label>
-                    <!-- Se llena desde la variable HELADOS en el script -->
-                    <select id="vorticeHeladoSelect"></select>
-                </div>
-                <div class="form-group">
-                    <label>Topping Superior Incluido</label>
-                    <select id="vorticeToppingSelect">
-                        <option value="Chispas de chocolate">Chispas de chocolate</option>
-                        <option value="Chispas de colores">Chispas de colores</option>
-                        <option value="Chispas de yogurt">Chispas de yogurt</option>
-                        <option value="Chispas hallowen">Chispas hallowen</option>
-                        <option value="Nuez trozada">Nuez trozada</option>
-                        <option value="Almendra fileteada">Almendra fileteada</option>
-                        <option value="Galleta Lotus">Galleta Lotus</option>
-                        <option value="Galleta Oreo">Galleta Oreo</option>
-                        <option value="Bomboncitos de chocolate">Bomboncitos de chocolate</option>
-                        <option value="Sin topping">Sin topping</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label>Topping Extra (+$10)</label>
-                    <select id="vorticeExtraToppingSelect" class="select-topping-general"></select>
-                </div>
-                <div class="form-group">
-                    <label>¿Vaso Extra? (+$5)</label>
-                    <select id="vorticeVasoExtraSelect">
-                        <option value="Sin Vaso Extra">No</option>
-                        <option value="Con Vaso Extra">Sí (+ $5.00)</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Extras Croissant -->
-            <div id="croissantPanExtras" class="extra-options" style="display:none;">
-                <div class="form-group">
-                    <label>Helado Suave</label>
-                    <select id="croissantHeladoSelect"></select>
-                </div>
-                <div class="form-group">
-                    <label>Fruta Incluida</label>
-                    <select id="croissantFrutaSelect">
-                        <option value="Fresa">Fresa</option>
-                        <option value="Durazno en almíbar">Durazno en almíbar</option>
-                        <option value="Mixto">Mixto</option>
-                        <option value="Sin fruta">Sin fruta</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label>Topping Superior Incluido</label>
-                    <select id="croissantToppingSelect">
-                        <option value="Chispas de chocolate">Chispas de chocolate</option>
-                        <option value="Chispas de colores">Chispas de colores</option>
-                        <option value="Chispas de yogurt">Chispas de yogurt</option>
-                        <option value="Chispas hallowen">Chispas hallowen</option>
-                        <option value="Nuez trozada">Nuez trozada</option>
-                        <option value="Almendra fileteada">Almendra fileteada</option>
-                        <option value="Galleta Lotus">Galleta Lotus</option>
-                        <option value="Galleta Oreo">Galleta Oreo</option>
-                        <option value="Bomboncitos de chocolate">Bomboncitos de chocolate</option>
-                        <option value="Sin topping">Sin topping</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label>Topping Extra (+$10)</label>
-                    <select id="croissantExtraToppingSelect" class="select-topping-general"></select>
-                </div>
-            </div>
-
-            <!-- Extras Sundae -->
-            <div id="sundaeExtras" class="extra-options" style="display:none;">
-                <div class="form-group">
-                    <label>Base de Helado</label>
-                    <select id="sundaeHeladoSelect"></select>
-                </div>
-                <div class="form-group" id="groupSundaeMermelada">
-                    <label>Mermelada / Untado Incluido</label>
-                    <select id="sundaeMermeladaSelect">
-                        <option value="Fresa">Fresa</option>
-                        <option value="Kiwi">Kiwi</option>
-                        <option value="Maracuyá">Maracuyá</option>
-                        <option value="Moras">Moras</option>
-                        <option value="Mango">Mango</option>
-                        <option value="Hersheys">Hersheys</option>
-                        <option value="Lechera">Lechera</option>
-                        <option value="Caramelo">Caramelo</option>
-                        <option value="Oreo">Oreo</option>
-                        <option value="Sin untado">Sin untado</option>
-                    </select>
-                </div>
-                <div class="form-group" id="groupSundaeFruta">
-                    <label>Fruta Incluida</label>
-                    <select id="sundaeFrutaSelect">
-                        <option value="Fresa">Fresa</option>
-                        <option value="Durazno en almíbar">Durazno en almíbar</option>
-                        <option value="Mixto">Mixto</option>
-                        <option value="Sin fruta">Sin fruta</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label>¿Fruta Extra? (+$10)</label>
-                    <select id="sundaeExtraFrutaSelect">
-                        <option value="Ninguna">No</option>
-                        <option value="Fresa">Fresa (+ $10.00)</option>
-                        <option value="Durazno en almíbar">Durazno (+ $10.00)</option>
-                        <option value="Mixto">Mixto (+ $10.00)</option>
-                    </select>
-                </div>
-                <div class="form-group" id="groupSundaeToppingExtra">
-                    <label>Topping Extra (+$10)</label>
-                    <select id="sundaeToppingSelect" class="select-topping-general"></select>
-                </div>
-                <div class="form-group">
-                    <label>¿Vaso Extra? (+$5)</label>
-                    <select id="sundaeVasoExtraSelect">
-                        <option value="Sin Vaso Extra">No</option>
-                        <option value="Con Vaso Extra">Sí (+ $5.00)</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Extras Cono -->
-            <div id="conoExtras" class="extra-options" style="display:none;">
-                <div class="form-group">
-                    <label>Sabor de Helado</label>
-                    <select id="conoHeladoSelect"></select>
-                </div>
-                <div class="form-group" id="groupConoTopping" style="display:none;">
-                    <label>Topping Especial Incluido</label>
-                    <select id="conoToppingSelect"></select>
-                </div>
-            </div>
-
-            <!-- Extras Cookie Sandwich -->
-            <div id="cookieExtras" class="extra-options" style="display:none;">
-                <div class="form-group">
-                    <label>Sabor de Helado</label>
-                    <select id="cookieHeladoSelect"></select>
-                </div>
-                <div class="form-group">
-                    <label>Topping Incluido</label>
-                    <select id="cookieToppingSelect">
-                        <option value="Chispas de chocolate">Chispas de chocolate</option>
-                        <option value="Chispas de colores">Chispas de colores</option>
-                        <option value="Nuez trozada">Nuez trozada</option>
-                        <option value="Almendra fileteada">Almendra fileteada</option>
-                        <option value="Chispas hallowen">Chispas hallowen</option>
-                        <option value="Sin topping">Sin topping</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label>Topping Extra (+$10)</label>
-                    <select id="cookieExtraToppingSelect" class="select-topping-general"></select>
-                </div>
-            </div>
-
-            <!-- Extras Frappé -->
-            <div id="frappeExtras" class="extra-options" style="display:none;">
-                <div class="form-group">
-                    <label>Tipo de Leche</label>
-                    <select id="frappeLecheSelect">
-                        <option value="Entera">Entera (+$0)</option>
-                        <option value="Deslactosada">Deslactosada (+$5)</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label>Helado Suave Extra</label>
-                    <select id="frappeHeladoSelect">
-                        <option value="Sin Helado">Sin Helado (+ $0)</option>
-                        <option value="Con Helado Suave">Con Helado Suave Tradicional (+ $15.00)</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label>Shot Extra Espresso</label>
-                    <select id="frappeShotSelect">
-                        <option value="Sin Shot Extra">No</option>
-                        <option value="Con Shot Extra">Sí (+ $15.00)</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Extras Café y Bebidas Calientes -->
-            <div id="cafeExtras" class="extra-options" style="display:none;">
-                <div class="form-group">
+            <div class="grid-form" id="formularioCampos" style="display:none;">
+                <!-- Tamaño Vórtice -->
+                <div id="vorticeTamanoGroup" class="form-group extra-options" style="display:none;">
                     <label>Tamaño</label>
-                    <select id="cafeTamanoSelect">
+                    <select id="vorticeTamanoSelect">
+                        <option value="Original">Original</option>
+                        <option value="Baby">Baby</option>
+                    </select>
+                </div>
+
+                <!-- Tamaño Frappé -->
+                <div id="frappeTamanoGroup" class="form-group extra-options" style="display:none;">
+                    <label>Tamaño</label>
+                    <select id="frappeTamanoSelect">
                         <option value="Chico">Chico</option>
                         <option value="Grande">Grande</option>
                     </select>
                 </div>
-                <div class="form-group">
-                    <label>Temperatura</label>
-                    <select id="cafeTemperaturaSelect">
-                        <option value="Caliente">Caliente</option>
-                        <option value="Frío (con hielo)">Frío (con hielo)</option>
+
+                <!-- Categoría Sundae -->
+                <div id="sundaeTipoGroup" class="form-group extra-options" style="display:none;">
+                    <label>Categoría de Sundae</label>
+                    <select id="sundaeTipoSelect" onchange="alCambiarTipoSundae()">
+                        <option value="Clásico">Sundae Clásico</option>
+                        <option value="Especial">Sundae Especial</option>
                     </select>
                 </div>
-                <div class="form-group" id="groupCafeLeche">
-                    <label>Tipo de Leche</label>
-                    <select id="cafeLecheSelect">
-                        <option value="Entera">Entera (+$0)</option>
-                        <option value="Deslactosada">Deslactosada (+$5)</option>
-                    </select>
+
+                <!-- Selector de Variante / Sabor -->
+                <div class="form-group" id="groupVariante">
+                    <label id="labelVariante">Sabor / Tipo</label>
+                    <select id="varianteSelect" onchange="alCambiarVariante()"></select>
                 </div>
-                <div class="form-group">
-                    <label>Shot Extra Espresso</label>
-                    <select id="cafeShotSelect">
-                        <option value="Sin Shot Extra">No</option>
-                        <option value="Con Shot Extra">Sí (+ $15.00)</option>
-                    </select>
+
+                <!-- Extras Vórtice -->
+                <div id="vorticeExtras" class="extra-options" style="display:none;">
+                    <div class="form-group">
+                        <label>Fruta Incluida</label>
+                        <select id="vorticeFrutaSelect">
+                            <option value="Fresa">Fresa</option>
+                            <option value="Durazno en almíbar">Durazno en almíbar</option>
+                            <option value="Mixto">Mixto</option>
+                            <option value="Sin fruta">Sin fruta</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Helado Suave</label>
+                        <!-- Se llena desde la variable HELADOS en el script -->
+                        <select id="vorticeHeladoSelect"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Topping Superior Incluido</label>
+                        <select id="vorticeToppingSelect">
+                            <option value="Chispas de chocolate">Chispas de chocolate</option>
+                            <option value="Chispas de colores">Chispas de colores</option>
+                            <option value="Chispas de yogurt">Chispas de yogurt</option>
+                            <option value="Chispas hallowen">Chispas hallowen</option>
+                            <option value="Nuez trozada">Nuez trozada</option>
+                            <option value="Almendra fileteada">Almendra fileteada</option>
+                            <option value="Galleta Lotus">Galleta Lotus</option>
+                            <option value="Galleta Oreo">Galleta Oreo</option>
+                            <option value="Bomboncitos de chocolate">Bomboncitos de chocolate</option>
+                            <option value="Sin topping">Sin topping</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Topping Extra (+$10)</label>
+                        <select id="vorticeExtraToppingSelect" class="select-topping-general"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>¿Vaso Extra? (+$5)</label>
+                        <select id="vorticeVasoExtraSelect">
+                            <option value="Sin Vaso Extra">No</option>
+                            <option value="Con Vaso Extra">Sí (+ $5.00)</option>
+                        </select>
+                    </div>
                 </div>
+
+                <!-- Extras Croissant -->
+                <div id="croissantPanExtras" class="extra-options" style="display:none;">
+                    <div class="form-group">
+                        <label>Helado Suave</label>
+                        <select id="croissantHeladoSelect"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Fruta Incluida</label>
+                        <select id="croissantFrutaSelect">
+                            <option value="Fresa">Fresa</option>
+                            <option value="Durazno en almíbar">Durazno en almíbar</option>
+                            <option value="Mixto">Mixto</option>
+                            <option value="Sin fruta">Sin fruta</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Topping Superior Incluido</label>
+                        <select id="croissantToppingSelect">
+                            <option value="Chispas de chocolate">Chispas de chocolate</option>
+                            <option value="Chispas de colores">Chispas de colores</option>
+                            <option value="Chispas de yogurt">Chispas de yogurt</option>
+                            <option value="Chispas hallowen">Chispas hallowen</option>
+                            <option value="Nuez trozada">Nuez trozada</option>
+                            <option value="Almendra fileteada">Almendra fileteada</option>
+                            <option value="Galleta Lotus">Galleta Lotus</option>
+                            <option value="Galleta Oreo">Galleta Oreo</option>
+                            <option value="Bomboncitos de chocolate">Bomboncitos de chocolate</option>
+                            <option value="Sin topping">Sin topping</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Topping Extra (+$10)</label>
+                        <select id="croissantExtraToppingSelect" class="select-topping-general"></select>
+                    </div>
+                </div>
+
+                <!-- Extras Sundae -->
+                <div id="sundaeExtras" class="extra-options" style="display:none;">
+                    <div class="form-group">
+                        <label>Base de Helado</label>
+                        <select id="sundaeHeladoSelect"></select>
+                    </div>
+                    <div class="form-group" id="groupSundaeMermelada">
+                        <label>Mermelada / Untado Incluido</label>
+                        <select id="sundaeMermeladaSelect">
+                            <option value="Fresa">Fresa</option>
+                            <option value="Kiwi">Kiwi</option>
+                            <option value="Maracuyá">Maracuyá</option>
+                            <option value="Moras">Moras</option>
+                            <option value="Mango">Mango</option>
+                            <option value="Hersheys">Hersheys</option>
+                            <option value="Lechera">Lechera</option>
+                            <option value="Caramelo">Caramelo</option>
+                            <option value="Oreo">Oreo</option>
+                            <option value="Sin untado">Sin untado</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="groupSundaeFruta">
+                        <label>Fruta Incluida</label>
+                        <select id="sundaeFrutaSelect">
+                            <option value="Fresa">Fresa</option>
+                            <option value="Durazno en almíbar">Durazno en almíbar</option>
+                            <option value="Mixto">Mixto</option>
+                            <option value="Sin fruta">Sin fruta</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>¿Fruta Extra? (+$10)</label>
+                        <select id="sundaeExtraFrutaSelect">
+                            <option value="Ninguna">No</option>
+                            <option value="Fresa">Fresa (+ $10.00)</option>
+                            <option value="Durazno en almíbar">Durazno (+ $10.00)</option>
+                            <option value="Mixto">Mixto (+ $10.00)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="groupSundaeToppingExtra">
+                        <label>Topping Extra (+$10)</label>
+                        <select id="sundaeToppingSelect" class="select-topping-general"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>¿Vaso Extra? (+$5)</label>
+                        <select id="sundaeVasoExtraSelect">
+                            <option value="Sin Vaso Extra">No</option>
+                            <option value="Con Vaso Extra">Sí (+ $5.00)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Extras Cono -->
+                <div id="conoExtras" class="extra-options" style="display:none;">
+                    <div class="form-group">
+                        <label>Sabor de Helado</label>
+                        <select id="conoHeladoSelect"></select>
+                    </div>
+                    <div class="form-group" id="groupConoTopping" style="display:none;">
+                        <label>Topping Especial Incluido</label>
+                        <select id="conoToppingSelect"></select>
+                    </div>
+                </div>
+
+                <!-- Extras Cookie Sandwich -->
+                <div id="cookieExtras" class="extra-options" style="display:none;">
+                    <div class="form-group">
+                        <label>Sabor de Helado</label>
+                        <select id="cookieHeladoSelect"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Topping Incluido</label>
+                        <select id="cookieToppingSelect">
+                            <option value="Chispas de chocolate">Chispas de chocolate</option>
+                            <option value="Chispas de colores">Chispas de colores</option>
+                            <option value="Nuez trozada">Nuez trozada</option>
+                            <option value="Almendra fileteada">Almendra fileteada</option>
+                            <option value="Chispas hallowen">Chispas hallowen</option>
+                            <option value="Sin topping">Sin topping</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Topping Extra (+$10)</label>
+                        <select id="cookieExtraToppingSelect" class="select-topping-general"></select>
+                    </div>
+                </div>
+
+                <!-- Extras Frappé -->
+                <div id="frappeExtras" class="extra-options" style="display:none;">
+                    <div class="form-group">
+                        <label>Tipo de Leche</label>
+                        <select id="frappeLecheSelect">
+                            <option value="Entera">Entera (+$0)</option>
+                            <option value="Deslactosada">Deslactosada (+$5)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Helado Suave Extra</label>
+                        <select id="frappeHeladoSelect">
+                            <option value="Sin Helado">Sin Helado (+ $0)</option>
+                            <option value="Con Helado Suave">Con Helado Suave Tradicional (+ $15.00)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Shot Extra Espresso</label>
+                        <select id="frappeShotSelect">
+                            <option value="Sin Shot Extra">No</option>
+                            <option value="Con Shot Extra">Sí (+ $15.00)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Extras Café y Bebidas Calientes -->
+                <div id="cafeExtras" class="extra-options" style="display:none;">
+                    <div class="form-group">
+                        <label>Tamaño</label>
+                        <select id="cafeTamanoSelect">
+                            <option value="Chico">Chico</option>
+                            <option value="Grande">Grande</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Temperatura</label>
+                        <select id="cafeTemperaturaSelect">
+                            <option value="Caliente">Caliente</option>
+                            <option value="Frío (con hielo)">Frío (con hielo)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="groupCafeLeche">
+                        <label>Tipo de Leche</label>
+                        <select id="cafeLecheSelect">
+                            <option value="Entera">Entera (+$0)</option>
+                            <option value="Deslactosada">Deslactosada (+$5)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Shot Extra Espresso</label>
+                        <select id="cafeShotSelect">
+                            <option value="Sin Shot Extra">No</option>
+                            <option value="Con Shot Extra">Sí (+ $15.00)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group" style="max-width: 110px;">
+                    <label>Cantidad</label>
+                    <input type="number" id="cantidadInput" value="1" min="1">
+                </div>
+
+                <button class="btn-add" onclick="agregarAlCarrito()">➕ Agregar a Orden</button>
             </div>
-
-            <div class="form-group" style="max-width: 110px;">
-                <label>Cantidad</label>
-                <input type="number" id="cantidadInput" value="1" min="1">
-            </div>
-
-            <button class="btn-add" onclick="agregarAlCarrito()">➕ Agregar a Orden</button>
-        </div>
-    </div>
-
-    <!-- 5. TABLA DEL CARRITO -->
-    <h2>2. Orden Actual</h2>
-    <table>
-        <thead>
-            <tr>
-                <th>Producto</th>
-                <th>Sabor / Base</th>
-                <th>Tamaño</th>
-                <th>Fruta</th>
-                <th>Topping/Extra</th>
-                <th class="text-center">Cant.</th>
-                <th class="text-right">Precio</th>
-                <th class="text-right">Subtotal</th>
-                <th class="text-center">Acción</th>
-            </tr>
-        </thead>
-        <tbody id="carritoBody"></tbody>
-    </table>
-
-    <!-- CLIENTE: nombre para la comanda y tarjeta de lealtad (beta) -->
-    <div class="cliente-bar">
-        <span class="corte-titulo">⭐ Cliente <span class="badge-beta">Lealtad beta</span></span>
-        <input type="tel" id="clienteTelInput" inputmode="numeric" placeholder="Teléfono (para puntos)" oninput="alCambiarTelefono()">
-        <input type="text" id="clienteNombreInput" maxlength="40" placeholder="Nombre (sale en la comanda)">
-        <button class="btn-corte" id="btnBuscarCliente" onclick="buscarClienteLealtad()">🔍 Ver puntos</button>
-        <button class="btn-corte" onclick="limpiarCliente()">✖ Limpiar</button>
-        <span class="cliente-info" id="clienteInfo"></span>
-    </div>
-
-    <div class="summary-bar">
-        <div>
-            <label>Método de Pago:</label>
-            <select id="metodoPagoSelect" onchange="actualizarCambio()">
-                <option value="Efectivo">Efectivo</option>
-                <option value="Tarjeta">Tarjeta</option>
-                <option value="Transferencia">Transferencia</option>
-            </select>
         </div>
 
-        <div class="pago-efectivo" id="pagoEfectivoGroup">
-            <label for="pagaConInput">Paga con:</label>
-            <input type="number" id="pagaConInput" min="0" step="1" placeholder="$" oninput="actualizarCambio()">
-            <button class="btn-billete" onclick="pagaCon(50)">$50</button>
-            <button class="btn-billete" onclick="pagaCon(100)">$100</button>
-            <button class="btn-billete" onclick="pagaCon(200)">$200</button>
-            <button class="btn-billete" onclick="pagaCon(500)">$500</button>
-            <button class="btn-billete" onclick="pagaCon('exacto')">Exacto</button>
-            <span class="cambio-display" id="cambioDisplay"></span>
+        <!-- 5. TABLA DEL CARRITO -->
+        <h2>2. Orden Actual</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Sabor / Base</th>
+                    <th>Tamaño</th>
+                    <th>Fruta</th>
+                    <th>Topping/Extra</th>
+                    <th class="text-center">Cant.</th>
+                    <th class="text-right">Precio</th>
+                    <th class="text-right">Subtotal</th>
+                    <th class="text-center">Acción</th>
+                </tr>
+            </thead>
+            <tbody id="carritoBody"></tbody>
+        </table>
+
+        <!-- CLIENTE: nombre para la comanda y tarjeta de lealtad (beta) -->
+        <div class="cliente-bar">
+            <span class="corte-titulo">⭐ Cliente <span class="badge-beta">Lealtad beta</span></span>
+            <input type="tel" id="clienteTelInput" inputmode="numeric" placeholder="Teléfono (para puntos)" oninput="alCambiarTelefono()">
+            <input type="text" id="clienteNombreInput" maxlength="40" placeholder="Nombre (sale en la comanda)">
+            <button class="btn-corte" id="btnBuscarCliente" onclick="buscarClienteLealtad()">🔍 Ver puntos</button>
+            <button class="btn-corte" onclick="limpiarCliente()">✖ Limpiar</button>
+            <span class="cliente-info" id="clienteInfo"></span>
         </div>
 
-        <div class="total-display" id="totalDisplay">TOTAL: $0.00</div>
-
-        <button class="btn-pay" id="btnCobrar" onclick="registrarEnGoogleSheets()">☁️ Cobrar y Mandar a Comandas</button>
-    </div>
-
-    <!-- 6. PANTALLA DE COMANDAS KDS -->
-    <div class="kds-container">
-        <div class="kds-header">
-            <h2>Pantalla de Comandas de Preparación (KDS)</h2>
-            <span class="kds-sync" id="kdsSync">Conectando...</span>
-        </div>
-
-        <div class="kds-columns">
+        <div class="summary-bar">
             <div>
-                <div class="kds-col-title" style="color: #ffca28;">
-                    <span>🟡 En Preparación</span>
-                    <span id="kdsCountPrep">0</span>
-                </div>
-                <div class="kds-grid" id="kdsPrepGrid"></div>
-            </div>
-
-            <div>
-                <div class="kds-col-title" style="color: #66bb6a;">
-                    <span>🟢 Listos para Entrega</span>
-                    <span id="kdsCountReady">0</span>
-                </div>
-                <div class="kds-grid" id="kdsReadyGrid"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 7. APARTADO GASTOS DEL DÍA -->
-    <div class="gastos-section">
-        <div class="gastos-header">
-            <h2>💸 Gastos del día</h2>
-            <button class="btn-sync" onclick="cargarGastosHoy()">🔄 Actualizar Gastos</button>
-        </div>
-
-        <div class="gastos-form">
-            <div class="form-group">
-                <label for="gastoConceptoInput">Concepto</label>
-                <input type="text" id="gastoConceptoInput" placeholder="Ej. Hielo, Gas, Bolsas...">
-            </div>
-
-            <div class="form-group">
-                <label for="gastoMontoInput">Monto ($)</label>
-                <input type="number" id="gastoMontoInput" step="0.01" min="0.01" placeholder="0.00">
-            </div>
-
-            <div class="form-group">
-                <label for="gastoMetodoSelect">Se pagó con</label>
-                <select id="gastoMetodoSelect">
-                    <option value="Efectivo">Efectivo de caja</option>
+                <label>Método de Pago:</label>
+                <select id="metodoPagoSelect" onchange="actualizarCambio()">
+                    <option value="Efectivo">Efectivo</option>
                     <option value="Tarjeta">Tarjeta</option>
+                    <option value="Transferencia">Transferencia</option>
                 </select>
             </div>
 
-            <button class="btn-add" id="btnRegistrarGasto" onclick="registrarGasto()">💸 Registrar Gasto</button>
-        </div>
-
-        <div class="gastos-tabla-wrapper">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Hora</th>
-                        <th>Concepto</th>
-                        <th>Método</th>
-                        <th class="text-right">Monto</th>
-                    </tr>
-                </thead>
-                <tbody id="gastosHoyBody">
-                    <tr>
-                        <td colspan="4" class="text-center">Cargando gastos de hoy...</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <div class="gastos-resumen">
-            <span id="gastosDesgloseMetodo">💵 Efectivo: $0.00 | 💳 Tarjeta: $0.00</span>
-            <span id="gastosTotalHoy" style="font-size: 1.05rem;">Total gastos hoy: $0.00</span>
-        </div>
-    </div>
-
-    <!-- 8. MINI INVENTARIO NUBE ACTUALIZADO -->
-    <div class="inventory-section">
-        <div class="inventory-header">
-            <h2>📦 Mini Inventario Nube</h2>
-            <button class="btn-sync" onclick="cargarInventarioNube()">🔄 Sincronizar</button>
-        </div>
-        <div class="inventory-grid">
-            <div class="inventory-card">
-                <h3>Vórtices</h3>
-                <div class="inventory-count" id="stockVorticeDisplay">Cargando...</div>
-                <div class="inventory-inputs">
-                    <input type="number" step="0.5" id="inputStockVortice" placeholder="Cant." min="0" style="width: 100px;">
-                    <button class="btn-update" onclick="ajustarStockNube('vortice')">Ajustar</button>
-                </div>
+            <div class="pago-efectivo" id="pagoEfectivoGroup">
+                <label for="pagaConInput">Paga con:</label>
+                <input type="number" id="pagaConInput" min="0" step="1" placeholder="$" oninput="actualizarCambio()">
+                <button class="btn-billete" onclick="pagaCon(50)">$50</button>
+                <button class="btn-billete" onclick="pagaCon(100)">$100</button>
+                <button class="btn-billete" onclick="pagaCon(200)">$200</button>
+                <button class="btn-billete" onclick="pagaCon(500)">$500</button>
+                <button class="btn-billete" onclick="pagaCon('exacto')">Exacto</button>
+                <span class="cambio-display" id="cambioDisplay"></span>
             </div>
 
-            <div class="inventory-card">
-                <h3>🍪 Galletas</h3>
-                <div class="inventory-count" id="stockCookieDisplay">Cargando...</div>
-                <div class="inventory-inputs">
-                    <input type="number" id="inputStockCookie" placeholder="Cant." min="0" style="width: 100px;">
-                    <button class="btn-update" onclick="ajustarStockNube('cookie')">Ajustar</button>
-                </div>
+            <div class="total-display" id="totalDisplay">TOTAL: $0.00</div>
+
+            <button class="btn-pay" id="btnCobrar" onclick="registrarEnGoogleSheets()">☁️ Cobrar y Mandar a Comandas</button>
+        </div>
+
+        <!-- 6. PANTALLA DE COMANDAS KDS -->
+        <div class="kds-container">
+            <div class="kds-header">
+                <h2>Pantalla de Comandas de Preparación (KDS)</h2>
+                <span class="kds-sync" id="kdsSync">Conectando...</span>
             </div>
 
-            <div class="inventory-card">
-                <h3>🥐 Croissants</h3>
-                <div class="inventory-count" id="stockCroissantDisplay">Cargando...</div>
-                <div class="inventory-inputs">
-                    <input type="number" id="inputStockCroissant" placeholder="Cant." min="0" style="width: 100px;">
-                    <button class="btn-update" onclick="ajustarStockNube('croissant')">Ajustar</button>
+            <div class="kds-columns">
+                <div>
+                    <div class="kds-col-title" style="color: #ffca28;">
+                        <span>🟡 En Preparación</span>
+                        <span id="kdsCountPrep">0</span>
+                    </div>
+                    <div class="kds-grid" id="kdsPrepGrid"></div>
                 </div>
-            </div>
 
-            <div class="inventory-card">
-                <h3>🍦 Bolsas de Helado</h3>
-                <div class="inventory-count" id="stockBolsasHeladoDisplay">Cargando...</div>
-                <button class="btn-quick-deduct" onclick="descontarUnaBolsaHelado()">➖ -1 Bolsa Usada</button>
-                <div class="inventory-inputs">
-                    <input type="number" id="inputStockBolsasHelado" placeholder="Ajuste" min="0" style="width: 100px;">
-                    <button class="btn-update" onclick="ajustarStockNube('bolsasHelado')">Ajustar</button>
+                <div>
+                    <div class="kds-col-title" style="color: #66bb6a;">
+                        <span>🟢 Listos para Entrega</span>
+                        <span id="kdsCountReady">0</span>
+                    </div>
+                    <div class="kds-grid" id="kdsReadyGrid"></div>
                 </div>
             </div>
         </div>
-    </div>
+    </section>
+
+    <!-- ===== PESTAÑA: CAJA (total del día, resumen del mes y gastos) ===== -->
+    <section class="pestana" id="pestana-caja">
+        <!-- 2. BARRA DE CORTE DE CAJA -->
+        <div class="corte-bar">
+            <span class="corte-titulo">📊 Total de Hoy:</span>
+            <button class="btn-corte" onclick="consultarCorte('efectivo')">💵 Efectivo</button>
+            <button class="btn-corte" onclick="consultarCorte('transferencia')">📱 Transferencia</button>
+            <button class="btn-corte" onclick="consultarCorte('tarjeta')">💳 Tarjeta</button>
+            <button class="btn-corte" onclick="consultarCorte('todos')">🧾 Corte Completo</button>
+            <button class="btn-corte" id="btnResumenMes" onclick="verResumenMes()">📊 Resumen del Mes</button>
+            <span class="display-corte" id="resultadoCorte"></span>
+        </div>
+
+        <!-- PANEL DEL RESUMEN DEL MES (se llena al presionar "Resumen del Mes") -->
+        <div class="resumen-panel" id="resumenPanel" style="display:none;"></div>
+
+        <!-- 7. APARTADO GASTOS DEL DÍA -->
+        <div class="gastos-section">
+            <div class="gastos-header">
+                <h2>💸 Gastos del día</h2>
+                <button class="btn-sync" onclick="cargarGastosHoy()">🔄 Actualizar Gastos</button>
+            </div>
+
+            <div class="gastos-form">
+                <div class="form-group">
+                    <label for="gastoConceptoInput">Concepto</label>
+                    <input type="text" id="gastoConceptoInput" placeholder="Ej. Hielo, Gas, Bolsas...">
+                </div>
+
+                <div class="form-group">
+                    <label for="gastoMontoInput">Monto ($)</label>
+                    <input type="number" id="gastoMontoInput" step="0.01" min="0.01" placeholder="0.00">
+                </div>
+
+                <div class="form-group">
+                    <label for="gastoMetodoSelect">Se pagó con</label>
+                    <select id="gastoMetodoSelect">
+                        <option value="Efectivo">Efectivo de caja</option>
+                        <option value="Tarjeta">Tarjeta</option>
+                    </select>
+                </div>
+
+                <button class="btn-add" id="btnRegistrarGasto" onclick="registrarGasto()">💸 Registrar Gasto</button>
+            </div>
+
+            <div class="gastos-tabla-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Hora</th>
+                            <th>Concepto</th>
+                            <th>Método</th>
+                            <th class="text-right">Monto</th>
+                        </tr>
+                    </thead>
+                    <tbody id="gastosHoyBody">
+                        <tr>
+                            <td colspan="4" class="text-center">Cargando gastos de hoy...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="gastos-resumen">
+                <span id="gastosDesgloseMetodo">💵 Efectivo: $0.00 | 💳 Tarjeta: $0.00</span>
+                <span id="gastosTotalHoy" style="font-size: 1.05rem;">Total gastos hoy: $0.00</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== PESTAÑA: INVENTARIO ===== -->
+    <section class="pestana" id="pestana-inventario">
+        <!-- 8. MINI INVENTARIO NUBE ACTUALIZADO -->
+        <div class="inventory-section">
+            <div class="inventory-header">
+                <h2>📦 Mini Inventario Nube</h2>
+                <button class="btn-sync" onclick="cargarInventarioNube()">🔄 Sincronizar</button>
+            </div>
+            <div class="inventory-grid">
+                <div class="inventory-card">
+                    <h3>Vórtices</h3>
+                    <div class="inventory-count" id="stockVorticeDisplay">Cargando...</div>
+                    <div class="inventory-inputs">
+                        <input type="number" step="0.5" id="inputStockVortice" placeholder="Cant." min="0" style="width: 100px;">
+                        <button class="btn-update" onclick="ajustarStockNube('vortice')">Ajustar</button>
+                    </div>
+                </div>
+
+                <div class="inventory-card">
+                    <h3>🍪 Galletas</h3>
+                    <div class="inventory-count" id="stockCookieDisplay">Cargando...</div>
+                    <div class="inventory-inputs">
+                        <input type="number" id="inputStockCookie" placeholder="Cant." min="0" style="width: 100px;">
+                        <button class="btn-update" onclick="ajustarStockNube('cookie')">Ajustar</button>
+                    </div>
+                </div>
+
+                <div class="inventory-card">
+                    <h3>🥐 Croissants</h3>
+                    <div class="inventory-count" id="stockCroissantDisplay">Cargando...</div>
+                    <div class="inventory-inputs">
+                        <input type="number" id="inputStockCroissant" placeholder="Cant." min="0" style="width: 100px;">
+                        <button class="btn-update" onclick="ajustarStockNube('croissant')">Ajustar</button>
+                    </div>
+                </div>
+
+                <div class="inventory-card">
+                    <h3>🍦 Bolsas de Helado</h3>
+                    <div class="inventory-count" id="stockBolsasHeladoDisplay">Cargando...</div>
+                    <button class="btn-quick-deduct" onclick="descontarUnaBolsaHelado()">➖ -1 Bolsa Usada</button>
+                    <div class="inventory-inputs">
+                        <input type="number" id="inputStockBolsasHelado" placeholder="Ajuste" min="0" style="width: 100px;">
+                        <button class="btn-update" onclick="ajustarStockNube('bolsasHelado')">Ajustar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
 </div>
 
 <!-- ============================================================== -->
@@ -1197,7 +1239,17 @@
     // Las comandas ahora viven en Sheets; se borra la copia vieja de este navegador
     localStorage.removeItem("vortice_comandas");
 
+    // ===== PESTAÑAS: Venta / Caja / Inventario (se recuerda la última abierta) =====
+    function mostrarPestana(nombre) {
+        if (!document.getElementById(`pestana-${nombre}`)) nombre = "venta";
+        document.querySelectorAll(".pestana").forEach(p => p.classList.toggle("active", p.id === `pestana-${nombre}`));
+        document.querySelectorAll(".btn-pestana").forEach(b => b.classList.toggle("active", b.id === `tab-${nombre}`));
+        localStorage.setItem("vortice_pestana", nombre);
+        window.scrollTo(0, 0);
+    }
+
     window.onload = function() {
+        mostrarPestana(localStorage.getItem("vortice_pestana") || "venta");
         renderCatalogoNav();
 
         document.querySelectorAll(".select-topping-general").forEach(select => {
@@ -1519,6 +1571,8 @@
             }
             if (aviso) aviso.textContent = bajo ? `⚠️ Stock bajo (mínimo ${minimo})` : "";
         });
+        const cuantosBajos = productosConStockBajo().length;
+        document.getElementById("avisoInventarioTab").textContent = cuantosBajos ? `⚠️ ${cuantosBajos}` : "";
     }
 
     // Lista de productos con stock bajo, para avisar después de cobrar
