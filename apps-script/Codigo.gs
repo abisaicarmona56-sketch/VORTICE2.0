@@ -432,7 +432,9 @@ function doGet(e) {
 
   // Insumos (vasos, tapas, etc.)
   const insumos = {};
-  leerInsumos(obtenerHojaInsumos(maestro)).forEach(f => { insumos[f.clave] = f.stock; });
+  leerInsumos(obtenerHojaInsumos(maestro)).forEach(f => {
+    if (f.clave && !(f.clave in insumos)) insumos[f.clave] = f.stock;
+  });
   inventario.insumos = insumos;
   inventario.umbralInsumos = UMBRAL_AVISO_INSUMOS;
   inventario.correoGerenteConfigurado = !!PropertiesService.getScriptProperties().getProperty("CORREO_GERENTE");
@@ -694,8 +696,8 @@ function leerInsumos(hoja) {
         stock: Number(f[2]) || 0,
         avisado: avisado === "sí" || avisado === "si"
       };
-    })
-    .filter(f => f.clave !== "");
+    });
+  // Ojo: se conservan también las filas vacías para que `fila` siempre sea la fila real de la hoja
 }
 
 /**
@@ -712,10 +714,14 @@ function descontarInsumos(ss, consumo) {
   if (filas.length === 0) return resultado;
 
   let huboCambios = false;
+  const vistos = {};
   filas.forEach(f => {
+    if (!f.clave || vistos[f.clave]) return; // filas vacías y claves repetidas se ignoran
+    vistos[f.clave] = true;
     const n = Math.floor(Number(consumo[f.clave]));
     if (!isFinite(n) || n <= 0) return;
     huboCambios = true;
+    f.modificada = true;
     f.stock = Math.max(0, f.stock - Math.min(n, 1000));
     if (f.stock <= UMBRAL_AVISO_INSUMOS && !f.avisado) {
       f.avisado = true;
@@ -725,7 +731,10 @@ function descontarInsumos(ss, consumo) {
   });
   if (!huboCambios) return resultado;
 
-  hoja.getRange(2, 3, filas.length, 2).setValues(filas.map(f => [f.stock, f.avisado ? "sí" : "no"]));
+  // Se escribe SOLO cada fila cambiada en su propia fila (nunca un bloque seguido)
+  filas.filter(f => f.modificada).forEach(f => {
+    hoja.getRange(f.fila, 3, 1, 2).setValues([[f.stock, f.avisado ? "sí" : "no"]]);
+  });
 
   if (resultado.nuevosBajos.length > 0) {
     resultado.avisoGerente = enviarAvisoInsumos(resultado.nuevosBajos, ss.getUrl());
@@ -739,6 +748,7 @@ function descontarInsumos(ss, consumo) {
 
 /** Fija o suma la cantidad de un insumo. Re-arma el aviso al gerente. */
 function actualizarInsumo(ss, clave, valor, modo) {
+  if (!clave) return { error: "Insumo desconocido." };
   const hoja = obtenerHojaInsumos(ss);
   const f = leerInsumos(hoja).filter(x => x.clave === clave)[0];
   if (!f) return { error: "Insumo desconocido." };
@@ -1107,14 +1117,36 @@ function responderJSON(obj) {
 }
 
 // ======================================================================
-// PRUEBA MANUAL: ejecútala desde el editor para autorizar los permisos
-// de Drive y crear el archivo del mes actual.
+// PASO OBLIGATORIO AL INSTALAR: ejecuta prepararTodo desde el editor y acepta
+// los permisos (Drive, correo y activadores). Sin esto, la página muestra "Sin
+// conexión" hasta que lo hagas. Después publica la Nueva versión.
 // ======================================================================
 
-function prepararMesActual() {
+function prepararTodo() {
   const ahora = new Date();
+  const maestro = SpreadsheetApp.getActiveSpreadsheet();
+
+  // Archivo del mes y pestaña de la semana (usa Drive)
   const archivo = obtenerArchivoDelMes(ahora, true);
   obtenerHojaSemana(archivo, ahora, true);
+
+  // Hojas del archivo maestro, creadas aquí una sola vez para que dos dispositivos
+  // no las creen al mismo tiempo la primera vez que abran la página
+  obtenerHojaInsumos(maestro);
+  obtenerHojaMaestro(HOJA_COMANDAS, ENCABEZADOS_COMANDAS);
+  obtenerHojaMaestro(HOJA_CLIENTES, ENCABEZADOS_CLIENTES);
+
+  // Estas dos líneas solo hacen que Google pida el permiso de correo y de activadores
+  // (no envían ningún correo)
+  MailApp.getRemainingDailyQuota();
+  ScriptApp.getProjectTriggers();
+
   Logger.log(`Archivo del mes: ${archivo.getName()} → ${archivo.getUrl()}`);
   Logger.log(`Pestaña de esta semana: ${nombreHojaSemana(ahora)}`);
+  Logger.log("Listo: permisos autorizados y hojas creadas. Ahora sí publica la Nueva versión.");
+}
+
+// Nombre anterior, por si ya lo tenías a la mano
+function prepararMesActual() {
+  prepararTodo();
 }
