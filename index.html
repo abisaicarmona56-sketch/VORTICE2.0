@@ -179,6 +179,10 @@
             color: var(--color4);
         }
 
+        .btn-producto-tab.btn-neutro.active {
+            color: #ffffff;
+        }
+
         .panel-personalizacion {
             background: var(--color1);
             padding: 20px;
@@ -1055,13 +1059,13 @@
         const claveUsada = localStorage.getItem("vortice_clave") || "";
         let res;
         if (metodo === "GET") {
-            const params = new URLSearchParams({ ...datos, clave: claveUsada });
+            const params = new URLSearchParams({ ...datos, clave: claveUsada, gerente: contrasenaGerente });
             res = await fetch(`${URL_GOOGLE_SHEETS}?${params}`);
         } else {
             res = await fetch(URL_GOOGLE_SHEETS, {
                 method: "POST",
                 headers: { "Content-Type": "text/plain;charset=utf-8" },
-                body: JSON.stringify({ ...datos, clave: claveUsada })
+                body: JSON.stringify({ ...datos, clave: claveUsada, gerente: contrasenaGerente })
             });
         }
         if (!res.ok) throw new Error(`el servidor respondió ${res.status}`);
@@ -1077,9 +1081,60 @@
             return llamarServidor(datos, metodo, false);
         }
         if (data && data.status === "error") {
-            throw new Error(data.message || "error del servidor");
+            const error = new Error(data.message || "error del servidor");
+            error.codigo = data.codigo;
+            throw error;
         }
         return data;
+    }
+
+    // ===== CONTRASEÑA DE GERENTE (Caja, Inventario e Insumos) =====
+    // Se guarda solo en memoria: al recargar la página se vuelve a pedir.
+    // El servidor la valida (propiedad CLAVE_GERENTE del Apps Script).
+    const PESTANAS_PROTEGIDAS = ["caja", "inventario", "insumos"];
+    const MINUTOS_SESION_GERENTE = 10;
+    let contrasenaGerente = "";
+    let gerenteDesbloqueadoHasta = 0;
+
+    function gerenteDesbloqueado() {
+        return Date.now() < gerenteDesbloqueadoHasta;
+    }
+
+    function extenderSesionGerente() {
+        if (gerenteDesbloqueado()) gerenteDesbloqueadoHasta = Date.now() + MINUTOS_SESION_GERENTE * 60000;
+    }
+
+    function bloquearGerente() {
+        contrasenaGerente = "";
+        gerenteDesbloqueadoHasta = 0;
+    }
+
+    async function asegurarGerente() {
+        if (gerenteDesbloqueado()) { extenderSesionGerente(); return true; }
+        for (let intento = 0; intento < 3; intento++) {
+            try {
+                const data = await llamarServidor({ accion: "verificarGerente" });
+                if (data.requerida === undefined) {
+                    alert("El Apps Script no está actualizado: no tiene la contraseña de gerente. Pega el script nuevo y publica una nueva versión.");
+                    return false;
+                }
+                gerenteDesbloqueadoHasta = Date.now() + MINUTOS_SESION_GERENTE * 60000;
+                return true;
+            } catch (e) {
+                if (e.codigo !== "GERENTE_INVALIDO") {
+                    alert("No se pudo comprobar la contraseña: " + e.message);
+                    return false;
+                }
+                const escrita = prompt(intento === 0
+                    ? "Escribe la contraseña de gerente para entrar:"
+                    : "Contraseña incorrecta. Intenta de nuevo:");
+                if (!escrita) { bloquearGerente(); return false; }
+                contrasenaGerente = escrita;
+            }
+        }
+        bloquearGerente();
+        alert("Contraseña incorrecta.");
+        return false;
     }
 
     // ===== HELADOS: cambia aquí los nombres y los recargos =====
@@ -1123,6 +1178,8 @@
         });
     }
 
+    const SOLO_CALIENTE = ["Chocolate de Santa Claus (Chocolate Abuelita + Bombones)"];
+
     const CATALOGO = {
         "Vórtice": {
             "Sin untado": { "Original": 110, "Baby": 80 },
@@ -1163,10 +1220,8 @@
         "Galletas de temporada": { "Tradicional": 40 },
         "Frappé": {
             "Santa Claus (Chocolate Blanco + Mermelada de Fresa)": { "Chico": 90, "Grande": 100 },
-            "Grinch Pistache (Pistache + Espresso)": { "Chico": 90, "Grande": 100 },
-            "Chocolate Claus (Chocolate Abuelita+ Malvaviscos)": { "Chico": 90, "Grande": 100 },
-            "Rompope Navideño (Rompope + Canela)": { "Chico": 90, "Grande": 100 },
-            "Red Velvet": { "Chico": 90, "Grande": 100 },
+            "Grinch White Pistache": { "Chico": 95, "Grande": 105 },
+            "Noche de Nieve (Horchata + Chocolate Blanco)": { "Chico": 95, "Grande": 105 },
             "Chocolate": { "Chico": 70, "Grande": 80 },
             "Horchata": { "Chico": 70, "Grande": 80 },
             "Capuchino": { "Chico": 70, "Grande": 80 },
@@ -1179,11 +1234,10 @@
             "Piña colada": { "Chico": 75, "Grande": 85 }
         },
         "Café": {
-            "Chocolate Claus (Chocolate Abuelita+ Malvaviscos)": { "Chico": 90, "Grande": 100 },
-            "Santa Claus (Chocolate Blanco + Mermelada de Fresa)": { "Chico": 90, "Grande": 100 },
-            "Red Velvet": { "Chico": 90, "Grande": 100 },
-            "Grinch Pistache (Pistache + Espresso)": { "Chico": 90, "Grande": 100 },
-            "Rompope Navideño (Rompope + Canela)": { "Chico": 90, "Grande": 100 },
+            "Chocolate de Santa Claus (Chocolate Abuelita + Bombones)": { "Chico": 55, "Grande": 65 },
+            "Noche de Nieve (Horchata + Chocolate Blanco)": { "Chico": 85, "Grande": 95 },
+            "Christmas Lotus (Lotus + Chocolate Blanco)": { "Chico": 85, "Grande": 95 },
+            "Red Velvet Snow (Red Velvet + Chocolate Blanco)": { "Chico": 90, "Grande": 100 },
             "Capuchino": { "Chico": 50, "Grande": 60 },
             "Late": { "Chico": 50, "Grande": 60 },
             "Chocolate caliente": { "Chico": 40, "Grande": 45 },
@@ -1266,7 +1320,10 @@
         { clave: "fajilla", nombre: "Fajilla de café", detalle: "Café caliente", unidad: "piezas", grupo: "Café caliente" },
         { clave: "vasoVortice", nombre: "Vaso de cartón Vórtice", detalle: "Vórtice original y baby", unidad: "vasos", grupo: "Vórtice, Sundae y charolas" },
         { clave: "vasoSundae", nombre: "Vaso para sundae", detalle: "Sundae clásico y especial", unidad: "vasos", grupo: "Vórtice, Sundae y charolas" },
-        { clave: "charolaCroissantCookie", nombre: "Charola croissant y cookie", detalle: "Ice Croissant y Cookie Sandwich", unidad: "charolas", grupo: "Vórtice, Sundae y charolas" }
+        { clave: "charolaCroissantCookie", nombre: "Charola croissant y cookie", detalle: "Ice Croissant y Cookie Sandwich", unidad: "charolas", grupo: "Vórtice, Sundae y charolas" },
+        { clave: "charolaTransparente", nombre: "Charolas transparentes", detalle: "Se descuenta a mano", unidad: "charolas", grupo: "Otros insumos" },
+        { clave: "paqueteCucharas", nombre: "Paquetes de cucharas", detalle: "Se descuenta a mano", unidad: "paquetes", grupo: "Otros insumos" },
+        { clave: "paqueteServilletas", nombre: "Paquetes de servilletas", detalle: "Se descuenta a mano", unidad: "paquetes", grupo: "Otros insumos" }
     ];
 
     // Cuánto consume UNA pieza de cada producto (el carrito lo multiplica por la cantidad)
@@ -1328,8 +1385,16 @@
     localStorage.removeItem("vortice_comandas");
 
     // ===== PESTAÑAS: Venta / Caja / Inventario (se recuerda la última abierta) =====
-    function mostrarPestana(nombre) {
+    async function mostrarPestana(nombre) {
         if (!document.getElementById(`pestana-${nombre}`)) nombre = "venta";
+        if (PESTANAS_PROTEGIDAS.includes(nombre)) {
+            const yaAbierta = gerenteDesbloqueado();
+            if (!(await asegurarGerente())) {
+                nombre = "venta";
+            } else if (nombre === "caja" && !yaAbierta) {
+                cargarGastosHoy();
+            }
+        }
         document.querySelectorAll(".pestana").forEach(p => p.classList.toggle("active", p.id === `pestana-${nombre}`));
         document.querySelectorAll(".btn-pestana").forEach(b => b.classList.toggle("active", b.id === `tab-${nombre}`));
         localStorage.setItem("vortice_pestana", nombre);
@@ -1369,11 +1434,19 @@
 
         seleccionarProducto("");
         cargarInventarioNube();
-        cargarGastosHoy();
         renderCarrito();
         cargarComandas();
         setInterval(() => { if (!document.hidden) cargarComandas(); }, INTERVALO_COMANDAS);
         setInterval(actualizarTiemposKDS, 30000);
+        // Candado: se vuelve a cerrar solo tras unos minutos sin usar la página
+        ["click", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, extenderSesionGerente, true));
+        setInterval(() => {
+            if (!gerenteDesbloqueado()) {
+                if (contrasenaGerente) bloquearGerente();
+                const activa = document.querySelector(".pestana.active");
+                if (activa && PESTANAS_PROTEGIDAS.some(n => activa.id === `pestana-${n}`)) mostrarPestana("venta");
+            }
+        }, 15000);
         document.addEventListener("visibilitychange", () => { if (!document.hidden) cargarComandas(); });
     };
 
@@ -1933,6 +2006,14 @@
         }
 
         if (prod === "Café") {
+            // Bebidas que en el menú solo existen calientes
+            const tempSel = document.getElementById("cafeTemperaturaSelect");
+            if (SOLO_CALIENTE.includes(variante)) {
+                tempSel.value = "Caliente";
+                tempSel.disabled = true;
+            } else {
+                tempSel.disabled = false;
+            }
             const groupCafeLeche = document.getElementById("groupCafeLeche");
             if (variante === "Americano") {
                 groupCafeLeche.style.display = "none";
@@ -2121,7 +2202,7 @@
             toppingExtra = detallesExtras.join(" / ");
         } else if (prod === "Café") {
             tamano = document.getElementById("cafeTamanoSelect").value;
-            const temp = document.getElementById("cafeTemperaturaSelect").value;
+            const temp = SOLO_CALIENTE.includes(variante) ? "Caliente" : document.getElementById("cafeTemperaturaSelect").value;
             const leche = document.getElementById("cafeLecheSelect").value;
             const shot = document.getElementById("cafeShotSelect").value;
             datosInsumos = { tamano: tamano, frio: temp.indexOf("Frío") === 0 };

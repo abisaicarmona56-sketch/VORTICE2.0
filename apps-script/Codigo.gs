@@ -24,6 +24,10 @@
  *  Configuración del proyecto ⚙️ → Propiedades de la secuencia de comandos →
  *  agrega la propiedad CLAVE_ACCESO con la clave que quieras.
  *  Si no existe, el script funciona sin clave como antes.
+ *
+ * Contraseña de gerente (opcional): agrega la propiedad CLAVE_GERENTE. Con ella,
+ * las pestañas Caja, Inventario e Insumos piden contraseña, y el servidor
+ * rechaza el corte, los gastos, el resumen y los ajustes sin ella.
  */
 
 const HOJA_INVENTARIO = "Inventario";
@@ -49,7 +53,10 @@ const INSUMOS_CATALOGO = [
   { clave: "fajilla", nombre: "Fajilla de café" },
   { clave: "vasoVortice", nombre: "Vaso de cartón Vórtice" },
   { clave: "charolaCroissantCookie", nombre: "Charola croissant y cookie" },
-  { clave: "vasoSundae", nombre: "Vaso para sundae" }
+  { clave: "vasoSundae", nombre: "Vaso para sundae" },
+  { clave: "charolaTransparente", nombre: "Charolas transparentes" },
+  { clave: "paqueteCucharas", nombre: "Paquetes de cucharas" },
+  { clave: "paqueteServilletas", nombre: "Paquetes de servilletas" }
 ];
 const ENCABEZADOS_INSUMOS = ["Clave", "Insumo", "Stock", "Avisado al gerente"];
 const HOJA_RESUMEN = "📊 Resumen";
@@ -116,6 +123,23 @@ function claveValida(clave) {
   const claveGuardada = PropertiesService.getScriptProperties().getProperty("CLAVE_ACCESO");
   if (!claveGuardada) return true; // sin clave configurada: acceso libre
   return String(clave || "") === claveGuardada;
+}
+
+// Contraseña de gerente: protege Caja (corte, gastos, resumen), ajustes de
+// Inventario y de Insumos. Se guarda en la propiedad CLAVE_GERENTE del script.
+// Sin esa propiedad, esas secciones quedan abiertas.
+function gerenteValido(contrasena) {
+  const guardada = PropertiesService.getScriptProperties().getProperty("CLAVE_GERENTE");
+  if (!guardada) return true;
+  return String(contrasena || "") === guardada;
+}
+
+function respuestaGerenteInvalido() {
+  return responderJSON({
+    status: "error",
+    codigo: "GERENTE_INVALIDO",
+    message: "Contraseña de gerente incorrecta."
+  });
 }
 
 function respuestaClaveInvalida() {
@@ -336,6 +360,19 @@ function doGet(e) {
   const ahora = new Date();
   const hoyCorta = Utilities.formatDate(ahora, ZONA_HORARIA, "dd/MM/yyyy");
 
+  // CONTRASEÑA DE GERENTE: comprobar y proteger la información de caja
+  if (params.accion === "verificarGerente") {
+    if (!gerenteValido(params.gerente)) return respuestaGerenteInvalido();
+    return responderJSON({
+      status: "success",
+      requerida: !!PropertiesService.getScriptProperties().getProperty("CLAVE_GERENTE")
+    });
+  }
+  if ((params.accion === "corteHoy" || params.accion === "gastosHoy" || params.accion === "resumenMes")
+      && !gerenteValido(params.gerente)) {
+    return respuestaGerenteInvalido();
+  }
+
   // COMANDAS EN PREPARACIÓN (compartidas entre dispositivos)
   if (params.accion === "comandas") {
     return responderJSON({ status: "success", comandas: listarComandas() });
@@ -454,6 +491,11 @@ function doPost(e) {
   try {
     const rawData = JSON.parse(e.postData.contents);
     if (!claveValida(rawData.clave)) return respuestaClaveInvalida();
+
+    if ((rawData.accion === "actualizarStock" || rawData.accion === "actualizarInsumo" || rawData.accion === "registrarGasto")
+        && !gerenteValido(rawData.gerente)) {
+      return respuestaGerenteInvalido();
+    }
 
     const maestro = SpreadsheetApp.getActiveSpreadsheet();
 
