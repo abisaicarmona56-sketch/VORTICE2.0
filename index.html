@@ -1127,6 +1127,8 @@
         });
     }
 
+    const SOLO_CALIENTE = ["Chocolate de Santa Claus (Chocolate Abuelita + Bombones)"];
+
     const CATALOGO = {
         "Vórtice": {
             "Sin untado": { "Original": 110, "Baby": 80 },
@@ -1169,9 +1171,6 @@
             "Santa Claus (Chocolate Blanco + Mermelada de Fresa)": { "Chico": 90, "Grande": 100 },
             "Grinch White Pistache": { "Chico": 95, "Grande": 105 },
             "Noche de Nieve (Horchata + Chocolate Blanco)": { "Chico": 95, "Grande": 105 },
-            "Chocolate Claus (Chocolate Abuelita+ Malvaviscos)": { "Chico": 90, "Grande": 100 },
-            "Rompope Navideño (Rompope + Canela)": { "Chico": 90, "Grande": 100 },
-            "Red Velvet": { "Chico": 90, "Grande": 100 },
             "Chocolate": { "Chico": 70, "Grande": 80 },
             "Horchata": { "Chico": 70, "Grande": 80 },
             "Capuchino": { "Chico": 70, "Grande": 80 },
@@ -1188,9 +1187,6 @@
             "Noche de Nieve (Horchata + Chocolate Blanco)": { "Chico": 85, "Grande": 95 },
             "Christmas Lotus (Lotus + Chocolate Blanco)": { "Chico": 85, "Grande": 95 },
             "Red Velvet Snow (Red Velvet + Chocolate Blanco)": { "Chico": 90, "Grande": 100 },
-            "Santa Claus (Chocolate Blanco + Mermelada de Fresa)": { "Chico": 90, "Grande": 100 },
-            "Grinch Pistache (Pistache + Espresso)": { "Chico": 90, "Grande": 100 },
-            "Rompope Navideño (Rompope + Canela)": { "Chico": 90, "Grande": 100 },
             "Capuchino": { "Chico": 50, "Grande": 60 },
             "Late": { "Chico": 50, "Grande": 60 },
             "Chocolate caliente": { "Chico": 40, "Grande": 45 },
@@ -1940,6 +1936,14 @@
         }
 
         if (prod === "Café") {
+            // Bebidas que en el menú solo existen calientes
+            const tempSel = document.getElementById("cafeTemperaturaSelect");
+            if (SOLO_CALIENTE.includes(variante)) {
+                tempSel.value = "Caliente";
+                tempSel.disabled = true;
+            } else {
+                tempSel.disabled = false;
+            }
             const groupCafeLeche = document.getElementById("groupCafeLeche");
             if (variante === "Americano") {
                 groupCafeLeche.style.display = "none";
@@ -2128,7 +2132,7 @@
             toppingExtra = detallesExtras.join(" / ");
         } else if (prod === "Café") {
             tamano = document.getElementById("cafeTamanoSelect").value;
-            const temp = document.getElementById("cafeTemperaturaSelect").value;
+            const temp = SOLO_CALIENTE.includes(variante) ? "Caliente" : document.getElementById("cafeTemperaturaSelect").value;
             const leche = document.getElementById("cafeLecheSelect").value;
             const shot = document.getElementById("cafeShotSelect").value;
             datosInsumos = { tamano: tamano, frio: temp.indexOf("Frío") === 0 };
