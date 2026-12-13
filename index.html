@@ -532,10 +532,10 @@
 
     <!-- PESTAÑAS DE LA PÁGINA -->
     <nav class="pestanas-nav">
-        <button class="btn-pestana" id="tab-venta" onclick="mostrarPestana('venta')">🛒 Venta</button>
-        <button class="btn-pestana" id="tab-caja" onclick="mostrarPestana('caja')">💰 Caja</button>
-        <button class="btn-pestana" id="tab-inventario" onclick="mostrarPestana('inventario')">📦 Inventario <span id="avisoInventarioTab"></span></button>
-        <button class="btn-pestana" id="tab-insumos" onclick="mostrarPestana('insumos')">🥤 Insumos <span id="avisoInsumosTab"></span></button>
+        <button class="btn-pestana" id="tab-venta" onclick="mostrarPestana('venta')">Venta</button>
+        <button class="btn-pestana" id="tab-caja" onclick="mostrarPestana('caja')">Caja</button>
+        <button class="btn-pestana" id="tab-inventario" onclick="mostrarPestana('inventario')">Inventario <span id="avisoInventarioTab"></span></button>
+        <button class="btn-pestana" id="tab-insumos" onclick="mostrarPestana('insumos')">Insumos <span id="avisoInsumosTab"></span></button>
     </nav>
 
     <!-- ===== PESTAÑA: VENTA ===== -->
@@ -822,7 +822,7 @@
                     <input type="number" id="cantidadInput" value="1" min="1">
                 </div>
 
-                <button class="btn-add" onclick="agregarAlCarrito()">➕ Agregar a Orden</button>
+                <button class="btn-add" onclick="agregarAlCarrito()">Agregar a Orden</button>
             </div>
         </div>
 
@@ -847,11 +847,11 @@
 
         <!-- CLIENTE: nombre para la comanda y tarjeta de lealtad (beta) -->
         <div class="cliente-bar">
-            <span class="corte-titulo">⭐ Cliente <span class="badge-beta">Lealtad beta</span></span>
+            <span class="corte-titulo">Cliente <span class="badge-beta">Lealtad beta</span></span>
             <input type="tel" id="clienteTelInput" inputmode="numeric" placeholder="Teléfono (para puntos)" oninput="alCambiarTelefono()">
             <input type="text" id="clienteNombreInput" maxlength="40" placeholder="Nombre (sale en la comanda)">
-            <button class="btn-corte" id="btnBuscarCliente" onclick="buscarClienteLealtad()">🔍 Ver puntos</button>
-            <button class="btn-corte" onclick="limpiarCliente()">✖ Limpiar</button>
+            <button class="btn-corte" id="btnBuscarCliente" onclick="buscarClienteLealtad()">Ver puntos</button>
+            <button class="btn-corte" onclick="limpiarCliente()">Limpiar</button>
             <span class="cliente-info" id="clienteInfo"></span>
         </div>
 
@@ -878,7 +878,7 @@
 
             <div class="total-display" id="totalDisplay">TOTAL: $0.00</div>
 
-            <button class="btn-pay" id="btnCobrar" onclick="registrarEnGoogleSheets()">☁️ Cobrar y Mandar a Comandas</button>
+            <button class="btn-pay" id="btnCobrar" onclick="registrarEnGoogleSheets()">Cobrar y Mandar a Comandas</button>
         </div>
 
         <!-- 6. PANTALLA DE COMANDAS KDS -->
@@ -891,7 +891,7 @@
             <div class="kds-columns">
                 <div>
                     <div class="kds-col-title" style="color: #ffca28;">
-                        <span>🟡 En Preparación</span>
+                        <span>En Preparación</span>
                         <span id="kdsCountPrep">0</span>
                     </div>
                     <div class="kds-grid" id="kdsPrepGrid"></div>
@@ -899,7 +899,7 @@
 
                 <div>
                     <div class="kds-col-title" style="color: #66bb6a;">
-                        <span>🟢 Listos para Entrega</span>
+                        <span>Listos para Entrega</span>
                         <span id="kdsCountReady">0</span>
                     </div>
                     <div class="kds-grid" id="kdsReadyGrid"></div>
@@ -912,12 +912,12 @@
     <section class="pestana" id="pestana-caja">
         <!-- 2. BARRA DE CORTE DE CAJA -->
         <div class="corte-bar">
-            <span class="corte-titulo">📊 Total de Hoy:</span>
-            <button class="btn-corte" onclick="consultarCorte('efectivo')">💵 Efectivo</button>
-            <button class="btn-corte" onclick="consultarCorte('transferencia')">📱 Transferencia</button>
-            <button class="btn-corte" onclick="consultarCorte('tarjeta')">💳 Tarjeta</button>
-            <button class="btn-corte" onclick="consultarCorte('todos')">🧾 Corte Completo</button>
-            <button class="btn-corte" id="btnResumenMes" onclick="verResumenMes()">📊 Resumen del Mes</button>
+            <span class="corte-titulo">Total de Hoy:</span>
+            <button class="btn-corte" onclick="consultarCorte('efectivo')">Efectivo</button>
+            <button class="btn-corte" onclick="consultarCorte('transferencia')">Transferencia</button>
+            <button class="btn-corte" onclick="consultarCorte('tarjeta')">Tarjeta</button>
+            <button class="btn-corte" onclick="consultarCorte('todos')">Corte Completo</button>
+            <button class="btn-corte" id="btnResumenMes" onclick="verResumenMes()">Resumen del Mes</button>
             <span class="display-corte" id="resultadoCorte"></span>
         </div>
 
@@ -927,8 +927,8 @@
         <!-- 7. APARTADO GASTOS DEL DÍA -->
         <div class="gastos-section">
             <div class="gastos-header">
-                <h2>💸 Gastos del día</h2>
-                <button class="btn-sync" onclick="cargarGastosHoy()">🔄 Actualizar Gastos</button>
+                <h2>Gastos del día</h2>
+                <button class="btn-sync" onclick="cargarGastosHoy()">Actualizar Gastos</button>
             </div>
 
             <div class="gastos-form">
@@ -950,7 +950,7 @@
                     </select>
                 </div>
 
-                <button class="btn-add" id="btnRegistrarGasto" onclick="registrarGasto()">💸 Registrar Gasto</button>
+                <button class="btn-add" id="btnRegistrarGasto" onclick="registrarGasto()">Registrar Gasto</button>
             </div>
 
             <div class="gastos-tabla-wrapper">
@@ -972,7 +972,7 @@
             </div>
 
             <div class="gastos-resumen">
-                <span id="gastosDesgloseMetodo">💵 Efectivo: $0.00 | 💳 Tarjeta: $0.00</span>
+                <span id="gastosDesgloseMetodo">Efectivo: $0.00 | Tarjeta: $0.00</span>
                 <span id="gastosTotalHoy" style="font-size: 1.05rem;">Total gastos hoy: $0.00</span>
             </div>
         </div>
@@ -983,8 +983,8 @@
         <!-- 8. MINI INVENTARIO NUBE ACTUALIZADO -->
         <div class="inventory-section">
             <div class="inventory-header">
-                <h2>📦 Mini Inventario Nube</h2>
-                <button class="btn-sync" onclick="cargarInventarioNube()">🔄 Sincronizar</button>
+                <h2>Mini Inventario Nube</h2>
+                <button class="btn-sync" onclick="cargarInventarioNube()">Sincronizar</button>
             </div>
             <div class="inventory-grid">
                 <div class="inventory-card">
@@ -997,7 +997,7 @@
                 </div>
 
                 <div class="inventory-card">
-                    <h3>🍪 Galletas</h3>
+                    <h3>Galletas</h3>
                     <div class="inventory-count" id="stockCookieDisplay">Cargando...</div>
                     <div class="inventory-inputs">
                         <input type="number" id="inputStockCookie" placeholder="Cant." min="0" style="width: 100px;">
@@ -1006,7 +1006,7 @@
                 </div>
 
                 <div class="inventory-card">
-                    <h3>🥐 Croissants</h3>
+                    <h3>Croissants</h3>
                     <div class="inventory-count" id="stockCroissantDisplay">Cargando...</div>
                     <div class="inventory-inputs">
                         <input type="number" id="inputStockCroissant" placeholder="Cant." min="0" style="width: 100px;">
@@ -1015,9 +1015,9 @@
                 </div>
 
                 <div class="inventory-card">
-                    <h3>🍦 Bolsas de Helado</h3>
+                    <h3>Bolsas de Helado</h3>
                     <div class="inventory-count" id="stockBolsasHeladoDisplay">Cargando...</div>
-                    <button class="btn-quick-deduct" onclick="descontarUnaBolsaHelado()">➖ -1 Bolsa Usada</button>
+                    <button class="btn-quick-deduct" onclick="descontarUnaBolsaHelado()">-1 Bolsa Usada</button>
                     <div class="inventory-inputs">
                         <input type="number" id="inputStockBolsasHelado" placeholder="Ajuste" min="0" style="width: 100px;">
                         <button class="btn-update" onclick="ajustarStockNube('bolsasHelado')">Ajustar</button>
@@ -1031,12 +1031,12 @@
     <section class="pestana" id="pestana-insumos">
         <div class="inventory-section" style="margin-top:0;">
             <div class="inventory-header">
-                <h2>🥤 Insumos</h2>
-                <button class="btn-sync" onclick="cargarInventarioNube()">🔄 Sincronizar</button>
+                <h2>Insumos</h2>
+                <button class="btn-sync" onclick="cargarInventarioNube()">Sincronizar</button>
             </div>
             <p style="margin-top:0; font-size:0.9rem;">
                 Se descuentan solos con cada venta. Cuando un insumo llega a <strong>20 o menos</strong> se avisa al gerente por correo.
-                <strong>Ajustar</strong> cambia el total; <strong>➕ Sumar</strong> agrega lo que acabas de recibir.
+                <strong>Ajustar</strong> cambia el total; <strong>Sumar</strong> agrega lo que acabas de recibir.
             </p>
             <div id="insumosContenido"></div>
         </div>
@@ -1070,7 +1070,7 @@
         if (data && data.codigo === "CLAVE_INVALIDA" && reintentar) {
             // Si otra consulta ya pidió la clave mientras tanto, solo se reintenta
             if ((localStorage.getItem("vortice_clave") || "") === claveUsada) {
-                const nueva = prompt("🔒 Escribe la clave de acceso del punto de venta:");
+                const nueva = prompt("Escribe la clave de acceso del punto de venta:");
                 if (!nueva) throw new Error("se necesita la clave de acceso");
                 localStorage.setItem("vortice_clave", nueva.trim());
             }
@@ -1255,18 +1255,18 @@
     // Cuánto se descuenta de cada uno por producto está en insumosDelProducto().
     // El aviso al gerente por correo a los 20 lo manda el Apps Script (UMBRAL_AVISO_INSUMOS).
     const INSUMOS = [
-        { clave: "vasoPlastico14", nombre: "Vaso de plástico 14 oz", detalle: "Frappé y café frío chicos", unidad: "vasos", grupo: "🥤 Bebidas frías (Frappé y café frío)" },
-        { clave: "vasoPlastico16", nombre: "Vaso de plástico 16 oz", detalle: "Frappé y café frío grandes", unidad: "vasos", grupo: "🥤 Bebidas frías (Frappé y café frío)" },
-        { clave: "popote", nombre: "Popotes", detalle: "Todas las bebidas frías", unidad: "piezas", grupo: "🥤 Bebidas frías (Frappé y café frío)" },
-        { clave: "tapaPlana", nombre: "Tapa plana", detalle: "Frappé sin crema y café frío", unidad: "tapas", grupo: "🥤 Bebidas frías (Frappé y café frío)" },
-        { clave: "tapaDomo", nombre: "Tapa domo", detalle: "Frappé con crema batida", unidad: "tapas", grupo: "🥤 Bebidas frías (Frappé y café frío)" },
-        { clave: "vasoCafe12", nombre: "Vaso de café 12 oz", detalle: "Café caliente chico", unidad: "vasos", grupo: "☕ Café caliente" },
-        { clave: "vasoCafe16", nombre: "Vaso de café 16 oz", detalle: "Café caliente grande", unidad: "vasos", grupo: "☕ Café caliente" },
-        { clave: "tapaCafe", nombre: "Tapa de café", detalle: "Café caliente", unidad: "tapas", grupo: "☕ Café caliente" },
-        { clave: "fajilla", nombre: "Fajilla de café", detalle: "Café caliente", unidad: "piezas", grupo: "☕ Café caliente" },
-        { clave: "vasoVortice", nombre: "Vaso de cartón Vórtice", detalle: "Vórtice original y baby", unidad: "vasos", grupo: "🍨 Vórtice, Sundae y charolas" },
-        { clave: "vasoSundae", nombre: "Vaso para sundae", detalle: "Sundae clásico y especial", unidad: "vasos", grupo: "🍨 Vórtice, Sundae y charolas" },
-        { clave: "charolaCroissantCookie", nombre: "Charola croissant y cookie", detalle: "Ice Croissant y Cookie Sandwich", unidad: "charolas", grupo: "🍨 Vórtice, Sundae y charolas" }
+        { clave: "vasoPlastico14", nombre: "Vaso de plástico 14 oz", detalle: "Frappé y café frío chicos", unidad: "vasos", grupo: "Bebidas frías (Frappé y café frío)" },
+        { clave: "vasoPlastico16", nombre: "Vaso de plástico 16 oz", detalle: "Frappé y café frío grandes", unidad: "vasos", grupo: "Bebidas frías (Frappé y café frío)" },
+        { clave: "popote", nombre: "Popotes", detalle: "Todas las bebidas frías", unidad: "piezas", grupo: "Bebidas frías (Frappé y café frío)" },
+        { clave: "tapaPlana", nombre: "Tapa plana", detalle: "Frappé sin crema y café frío", unidad: "tapas", grupo: "Bebidas frías (Frappé y café frío)" },
+        { clave: "tapaDomo", nombre: "Tapa domo", detalle: "Frappé con crema batida", unidad: "tapas", grupo: "Bebidas frías (Frappé y café frío)" },
+        { clave: "vasoCafe12", nombre: "Vaso de café 12 oz", detalle: "Café caliente chico", unidad: "vasos", grupo: "Café caliente" },
+        { clave: "vasoCafe16", nombre: "Vaso de café 16 oz", detalle: "Café caliente grande", unidad: "vasos", grupo: "Café caliente" },
+        { clave: "tapaCafe", nombre: "Tapa de café", detalle: "Café caliente", unidad: "tapas", grupo: "Café caliente" },
+        { clave: "fajilla", nombre: "Fajilla de café", detalle: "Café caliente", unidad: "piezas", grupo: "Café caliente" },
+        { clave: "vasoVortice", nombre: "Vaso de cartón Vórtice", detalle: "Vórtice original y baby", unidad: "vasos", grupo: "Vórtice, Sundae y charolas" },
+        { clave: "vasoSundae", nombre: "Vaso para sundae", detalle: "Sundae clásico y especial", unidad: "vasos", grupo: "Vórtice, Sundae y charolas" },
+        { clave: "charolaCroissantCookie", nombre: "Charola croissant y cookie", detalle: "Ice Croissant y Cookie Sandwich", unidad: "charolas", grupo: "Vórtice, Sundae y charolas" }
     ];
 
     // Cuánto consume UNA pieza de cada producto (el carrito lo multiplica por la cantidad)
@@ -1383,7 +1383,7 @@
 
         const btnSelecciona = document.createElement("button");
         btnSelecciona.className = "btn-producto-tab btn-neutro active";
-        btnSelecciona.textContent = "🔘 Selecciona...";
+        btnSelecciona.textContent = "Selecciona...";
         btnSelecciona.id = "tab-btn-selecciona";
         btnSelecciona.onclick = () => seleccionarProducto("");
         nav.appendChild(btnSelecciona);
@@ -1456,7 +1456,7 @@
             const data = await llamarServidor({ accion: "corteHoy" });
 
             if (data.totalGastos === undefined) {
-                alert("⚠️ El Apps Script no está actualizado: el corte no incluye gastos. Publica una nueva versión.");
+                alert("El Apps Script no está actualizado: el corte no incluye gastos. Publica una nueva versión.");
             }
 
             const ventasEfectivo = Number(data.efectivo) || 0;
@@ -1475,48 +1475,48 @@
             if (tipo === "efectivo") {
                 if (efectivoNeto < 0) {
                     display.classList.add("negativo");
-                    display.textContent = `⚠️ Efectivo en caja: ${formatearMoneda(efectivoNeto)} (Ventas: $${ventasEfectivo.toFixed(2)} - Gastos: $${gastosEfectivo.toFixed(2)})`;
+                    display.textContent = `Efectivo en caja: ${formatearMoneda(efectivoNeto)} (Ventas: $${ventasEfectivo.toFixed(2)} - Gastos: $${gastosEfectivo.toFixed(2)})`;
                 } else {
-                    display.textContent = `💵 Efectivo Neto: $${efectivoNeto.toFixed(2)} (Ventas: $${ventasEfectivo.toFixed(2)} - Gastos: $${gastosEfectivo.toFixed(2)})`;
+                    display.textContent = `Efectivo Neto: $${efectivoNeto.toFixed(2)} (Ventas: $${ventasEfectivo.toFixed(2)} - Gastos: $${gastosEfectivo.toFixed(2)})`;
                 }
             } else if (tipo === "transferencia") {
-                display.textContent = `📱 Transferencia Hoy: $${ventasTransferencia.toFixed(2)}`;
+                display.textContent = `Transferencia Hoy: $${ventasTransferencia.toFixed(2)}`;
             } else if (tipo === "tarjeta") {
-                display.textContent = `💳 Tarjeta Neto: ${formatearMoneda(tarjetaNeto)} (Ventas: $${ventasTarjeta.toFixed(2)} - Gastos: $${gastosTarjeta.toFixed(2)})`;
+                display.textContent = `Tarjeta Neto: ${formatearMoneda(tarjetaNeto)} (Ventas: $${ventasTarjeta.toFixed(2)} - Gastos: $${gastosTarjeta.toFixed(2)})`;
             } else if (tipo === "todos") {
                 if (efectivoNeto < 0) {
                     display.classList.add("negativo");
-                    display.textContent = `⚠️ Neto Hoy: ${formatearMoneda(totalNeto)} | Efectivo en caja negativo: ${formatearMoneda(efectivoNeto)}`;
+                    display.textContent = `Neto Hoy: ${formatearMoneda(totalNeto)} | Efectivo en caja negativo: ${formatearMoneda(efectivoNeto)}`;
                 } else {
                     display.textContent = `Neto Hoy: ${formatearMoneda(totalNeto)} (Ventas: $${totalVentas.toFixed(2)} - Gastos: $${totalGastos.toFixed(2)})`;
                 }
 
                 const avisoNegativo = efectivoNeto < 0
-                    ? `\n⚠️ AVISO: El efectivo neto en caja es NEGATIVO (${formatearMoneda(efectivoNeto)}).`
+                    ? `\nAVISO: El efectivo neto en caja es NEGATIVO (${formatearMoneda(efectivoNeto)}).`
                     : "";
 
                 alert(
-                    `📋 CORTE DE HOY\n\n` +
+                    `CORTE DE HOY\n\n` +
                     `VENTAS\n` +
-                    `💵 Efectivo:       $${ventasEfectivo.toFixed(2)}\n` +
-                    `💳 Tarjeta:        $${ventasTarjeta.toFixed(2)}\n` +
-                    `📱 Transferencia:  $${ventasTransferencia.toFixed(2)}\n` +
+                    `Efectivo:       $${ventasEfectivo.toFixed(2)}\n` +
+                    `Tarjeta:        $${ventasTarjeta.toFixed(2)}\n` +
+                    `Transferencia:  $${ventasTransferencia.toFixed(2)}\n` +
                     `Total ventas:      $${totalVentas.toFixed(2)}\n\n` +
                     `GASTOS\n` +
-                    `💵 Pagado con efectivo: -$${gastosEfectivo.toFixed(2)}\n` +
-                    `💳 Pagado con tarjeta:  -$${gastosTarjeta.toFixed(2)}\n` +
+                    `Pagado con efectivo: -$${gastosEfectivo.toFixed(2)}\n` +
+                    `Pagado con tarjeta:  -$${gastosTarjeta.toFixed(2)}\n` +
                     `Total gastos:           -$${totalGastos.toFixed(2)}\n\n` +
                     `NETO\n` +
-                    `💵 Efectivo en caja:    ${formatearMoneda(efectivoNeto)}\n` +
-                    `💳 Tarjeta neto:        ${formatearMoneda(tarjetaNeto)}\n` +
-                    `📱 Transferencia:       $${ventasTransferencia.toFixed(2)}\n` +
+                    `Efectivo en caja:    ${formatearMoneda(efectivoNeto)}\n` +
+                    `Tarjeta neto:        ${formatearMoneda(tarjetaNeto)}\n` +
+                    `Transferencia:       $${ventasTransferencia.toFixed(2)}\n` +
                     `TOTAL NETO DEL DÍA:     ${formatearMoneda(totalNeto)}` +
                     avisoNegativo
                 );
             }
         } catch (e) {
             display.textContent = "Error al consultar";
-            alert("❌ Error obteniendo corte de caja: " + e.message);
+            alert("Error obteniendo corte de caja: " + e.message);
         }
     }
 
@@ -1532,19 +1532,19 @@
         const metodo = metodoSelect.value;
 
         if (!concepto) {
-            alert("⚠️ Por favor escribe el concepto del gasto.");
+            alert("Por favor escribe el concepto del gasto.");
             conceptoInput.focus();
             return;
         }
 
         if (isNaN(monto) || monto <= 0) {
-            alert("⚠️ Por favor ingresa un monto válido mayor a $0.00.");
+            alert("Por favor ingresa un monto válido mayor a $0.00.");
             montoInput.focus();
             return;
         }
 
         btnGasto.disabled = true;
-        btnGasto.textContent = "⏳ Guardando...";
+        btnGasto.textContent = "Guardando...";
 
         const payload = {
             accion: "registrarGasto",
@@ -1557,19 +1557,19 @@
             const data = await llamarServidor(payload, "POST");
 
             if (data.status === "success") {
-                alert(`✅ Gasto registrado correctamente.\n🧾 Concepto: ${concepto}\n💵 Monto: $${monto.toFixed(2)} (${metodo})`);
+                alert(`Gasto registrado correctamente.\nConcepto: ${concepto}\nMonto: $${monto.toFixed(2)} (${metodo})`);
                 conceptoInput.value = "";
                 montoInput.value = "";
                 metodoSelect.value = "Efectivo";
                 await cargarGastosHoy();
             } else {
-                alert("❌ Error al registrar el gasto: " + (data.message || "Error desconocido"));
+                alert("Error al registrar el gasto: " + (data.message || "Error desconocido"));
             }
         } catch (error) {
-            alert("❌ Error de conexión al guardar gasto: " + error.message);
+            alert("Error de conexión al guardar gasto: " + error.message);
         } finally {
             btnGasto.disabled = false;
-            btnGasto.textContent = "💸 Registrar Gasto";
+            btnGasto.textContent = "Registrar Gasto";
         }
     }
 
@@ -1595,7 +1595,7 @@
                 tbody.innerHTML = lista.map(g => {
                     const partesFecha = String(g.fechaHora || "").split(" ");
                     const hora = partesFecha.length > 1 ? partesFecha[1] : g.fechaHora;
-                    const etiquetaMetodo = g.metodo === "Efectivo" ? "💵 Efectivo de caja" : "💳 Tarjeta";
+                    const etiquetaMetodo = g.metodo === "Efectivo" ? "Efectivo de caja" : "Tarjeta";
                     return `
                         <tr>
                             <td>${escaparHTML(hora)}</td>
@@ -1607,7 +1607,7 @@
                 }).join("");
             }
 
-            resumenMetodo.textContent = `💵 Efectivo de caja: $${gastosEf.toFixed(2)} | 💳 Tarjeta: $${gastosTar.toFixed(2)}`;
+            resumenMetodo.textContent = `Efectivo de caja: $${gastosEf.toFixed(2)} | Tarjeta: $${gastosTar.toFixed(2)}`;
             totalEl.textContent = `Total gastos hoy: $${totalGastos.toFixed(2)}`;
         } catch (error) {
             console.error("Error cargando gastos del día:", error);
@@ -1644,7 +1644,7 @@
             insumosDisponibles = false;
             renderInsumos();
             ["stockVorticeDisplay", "stockCookieDisplay", "stockCroissantDisplay", "stockBolsasHeladoDisplay"]
-                .forEach(id => document.getElementById(id).textContent = "⚠️ Sin conexión");
+                .forEach(id => document.getElementById(id).textContent = "Sin conexión");
         }
     }
 
@@ -1668,10 +1668,10 @@
                 aviso.className = "aviso-stock";
                 display.after(aviso);
             }
-            if (aviso) aviso.textContent = bajo ? `⚠️ Stock bajo (mínimo ${minimo})` : "";
+            if (aviso) aviso.textContent = bajo ? `Stock bajo (mínimo ${minimo})` : "";
         });
         const cuantosBajos = productosConStockBajo().length;
-        document.getElementById("avisoInventarioTab").textContent = cuantosBajos ? `⚠️ ${cuantosBajos}` : "";
+        document.getElementById("avisoInventarioTab").textContent = cuantosBajos ? `(${cuantosBajos})` : "";
     }
 
     // Dibuja la pestaña Insumos
@@ -1680,8 +1680,8 @@
         const insignia = document.getElementById("avisoInsumosTab");
 
         if (!insumosDisponibles) {
-            cont.innerHTML = `<div class="insumos-nota error">⚠️ No se pudo leer el inventario de insumos.
-                Revisa la conexión y presiona "🔄 Sincronizar". Si acabas de actualizar la página, falta pegar el Apps Script nuevo.</div>`;
+            cont.innerHTML = `<div class="insumos-nota error">No se pudo leer el inventario de insumos.
+                Revisa la conexión y presiona "Sincronizar". Si acabas de actualizar la página, falta pegar el Apps Script nuevo.</div>`;
             insignia.textContent = "";
             return;
         }
@@ -1692,7 +1692,7 @@
 
         let html = "";
         if (correoGerenteOk === false) {
-            html += `<div class="insumos-nota">📧 Todavía no hay correo del gerente configurado, así que no se mandarán avisos.
+            html += `<div class="insumos-nota">Todavía no hay correo del gerente configurado, así que no se mandarán avisos.
                 Agrega la propiedad <strong>CORREO_GERENTE</strong> en el Apps Script.</div>`;
         }
 
@@ -1712,11 +1712,11 @@
                     <h3>${ins.nombre}</h3>
                     <div class="inventory-detalle">${ins.detalle}</div>
                     <div class="inventory-count">${cantidad} ${ins.unidad}</div>
-                    ${bajo ? `<div class="aviso-stock">⚠️ Quedan pocos (${umbralInsumos} o menos)</div>` : ""}
+                    ${bajo ? `<div class="aviso-stock">Quedan pocos (${umbralInsumos} o menos)</div>` : ""}
                     <div class="inventory-inputs insumo-inputs">
                         <input type="number" min="0" step="1" id="inputInsumo_${ins.clave}" data-insumo="${ins.clave}" placeholder="Cantidad">
                         <button class="btn-update" onclick="ajustarInsumo('${ins.clave}', 'fijar')" title="Cambia el total por esta cantidad">Ajustar</button>
-                        <button class="btn-update" onclick="ajustarInsumo('${ins.clave}', 'sumar')" title="Suma esta cantidad a lo que ya hay">➕ Sumar</button>
+                        <button class="btn-update" onclick="ajustarInsumo('${ins.clave}', 'sumar')" title="Suma esta cantidad a lo que ya hay">Sumar</button>
                     </div>
                 </div>`;
         });
@@ -1727,7 +1727,7 @@
             const input = document.getElementById(`inputInsumo_${clave}`);
             if (input) input.value = escrito[clave];
         });
-        insignia.textContent = bajos ? `⚠️ ${bajos}` : "";
+        insignia.textContent = bajos ? `(${bajos})` : "";
     }
 
     async function ajustarInsumo(clave, modo) {
@@ -1746,7 +1746,7 @@
             input.value = "";
             renderInsumos();
         } catch (e) {
-            alert("❌ No se pudo actualizar el insumo: " + e.message);
+            alert("No se pudo actualizar el insumo: " + e.message);
         }
     }
 
@@ -1806,19 +1806,19 @@
                 if (inputEl) inputEl.value = "";
             }
             renderStock();
-            alert("✅ Inventario actualizado.");
+            alert("Inventario actualizado.");
         } catch (e) {
-            alert("❌ Error actualizando inventario: " + e.message);
+            alert("Error actualizando inventario: " + e.message);
         }
     }
 
     async function descontarUnaBolsaHelado() {
         if (!inventarioCargado) {
-            alert("⚠️ El inventario no está cargado. Presiona \"🔄 Sincronizar\" primero.");
+            alert("El inventario no está cargado. Presiona \"Sincronizar\" primero.");
             return;
         }
         if (stockBolsasHelado <= 0) {
-            alert("⚠️ El stock de bolsas de helado ya es 0.");
+            alert("El stock de bolsas de helado ya es 0.");
             return;
         }
         const confirmacion = confirm(`¿Confirmas que se abrió / ocupó 1 bolsa de helado?\nStock actual: ${stockBolsasHelado} -> Quedarán: ${stockBolsasHelado - 1}`);
@@ -2187,10 +2187,10 @@
             const costo = puntosParaCanjear(item);
             const botonCanje = (clienteActual && costo > 0)
                 ? `<button class="btn-canje ${item.canje ? 'activo' : ''}" onclick="alternarCanje(${index})"
-                       title="Canjear 1 pieza con puntos">🎁 ${item.canje ? 'Canjeado' : costo + ' pts'}</button>`
+                       title="Canjear 1 pieza con puntos">${item.canje ? 'Canjeado' : 'Canjear ' + costo + ' pts'}</button>`
                 : "";
             const notaCanje = item.canje
-                ? `<br><small>🎁 1 pieza canjeada (-$${item.precio_base.toFixed(2)}, ${item.puntos_canje} pts)</small>`
+                ? `<br><small>1 pieza canjeada (-$${item.precio_base.toFixed(2)}, ${item.puntos_canje} pts)</small>`
                 : "";
             tbody.innerHTML += `
                 <tr class="${item.canje ? 'fila-canje' : ''}">
@@ -2204,7 +2204,7 @@
                     <td class="text-right">$${item.subtotal.toFixed(2)}</td>
                     <td class="text-center">
                         ${botonCanje}
-                        <button class="btn-delete" onclick="eliminarItem(${index})">❌</button>
+                        <button class="btn-delete" onclick="eliminarItem(${index})">Quitar</button>
                     </td>
                 </tr>
             `;
@@ -2239,10 +2239,10 @@
             display.textContent = "";
         } else if (cambio < 0) {
             display.classList.add("falta");
-            display.textContent = `⚠️ Faltan $${Math.abs(cambio).toFixed(2)}`;
+            display.textContent = `Faltan $${Math.abs(cambio).toFixed(2)}`;
         } else {
             display.classList.add("ok");
-            display.textContent = `💵 Cambio: $${cambio.toFixed(2)}`;
+            display.textContent = `Cambio: $${cambio.toFixed(2)}`;
         }
     }
 
@@ -2265,7 +2265,7 @@
     function alternarCanje(index) {
         const item = carrito[index];
         if (!clienteActual) {
-            alert("Primero escribe el teléfono del cliente y presiona \"🔍 Ver puntos\".");
+            alert("Primero escribe el teléfono del cliente y presiona \"Ver puntos\".");
             return;
         }
         if (item.canje) {
@@ -2305,13 +2305,13 @@
         const libres = clienteActual.puntos - reservados;
         const nombre = clienteActual.nombre || document.getElementById("clienteNombreInput").value.trim() || "Cliente";
         let msg = clienteActual.nuevo
-            ? `🆕 ${nombre}: cliente nuevo, gana ${textoPuntos(clienteActual.puntosPorCompra)} con esta compra`
-            : `⭐ ${nombre}: ${textoPuntos(clienteActual.puntos)}`;
+            ? `${nombre}: cliente nuevo, gana ${textoPuntos(clienteActual.puntosPorCompra)} con esta compra`
+            : `${nombre}: ${textoPuntos(clienteActual.puntos)}`;
         if (reservados > 0) msg += ` (usando ${reservados}, le quedan ${libres})`;
         const minimo = Math.min(...Object.values(PUNTOS_CANJE).flatMap(v => typeof v === "number" ? [v] : Object.values(v)));
         if (!clienteActual.nuevo && libres >= minimo) {
             info.classList.add("premio");
-            msg += " 🎁 ¡Puede canjear! Usa los botones 🎁 de la orden";
+            msg += " - Puede canjear: usa los botones \"Canjear\" de la orden";
         }
         info.textContent = msg;
     }
@@ -2341,7 +2341,7 @@
             mostrarInfoCliente();
         } catch (e) {
             clienteActual = null;
-            mostrarInfoCliente("❌ No se pudo consultar: " + e.message);
+            mostrarInfoCliente("No se pudo consultar: " + e.message);
         } finally {
             btn.disabled = false;
         }
@@ -2353,7 +2353,7 @@
             clienteActual = null;
             carrito.forEach(item => { item.canje = false; item.puntos_canje = 0; });
             renderCarrito();
-            mostrarInfoCliente("Presiona \"🔍 Ver puntos\" para consultar este teléfono.");
+            mostrarInfoCliente("Presiona \"Ver puntos\" para consultar este teléfono.");
         }
     }
 
@@ -2371,7 +2371,7 @@
         const panel = document.getElementById("resumenPanel");
         const btn = document.getElementById("btnResumenMes");
         btn.disabled = true;
-        btn.textContent = "⏳ Generando...";
+        btn.textContent = "Generando...";
         panel.style.display = "block";
         panel.innerHTML = "Generando el resumen del mes...";
 
@@ -2382,7 +2382,7 @@
                 `<li>${escaparHTML(p.nombre)}: <strong>${p.cantidad}</strong> pzas (${m(p.monto)})</li>`).join("")
                 || "<li>Sin ventas todavía</li>";
             panel.innerHTML = `
-                <h3>📊 Resumen de ${escaparHTML(r.mes)} <small style="font-weight:normal;color:#888;">(actualizado ${escaparHTML(r.actualizado)})</small></h3>
+                <h3>Resumen de ${escaparHTML(r.mes)} <small style="font-weight:normal;color:#888;">(actualizado ${escaparHTML(r.actualizado)})</small></h3>
                 <div class="resumen-grid">
                     <div class="resumen-dato"><span>Ventas</span><strong>${m(r.totalVentas)}</strong></div>
                     <div class="resumen-dato"><span>Órdenes</span><strong>${r.ordenes}</strong></div>
@@ -2393,19 +2393,19 @@
                     <div class="resumen-dato"><span>Hora pico</span><strong>${r.horaPico ? escaparHTML(r.horaPico.hora) : "—"}</strong></div>
                     <div class="resumen-dato"><span>Canjes de lealtad</span><strong>${r.canjes}</strong></div>
                 </div>
-                <strong>🏆 Más vendidos</strong>
+                <strong>Más vendidos</strong>
                 <ol>${top}</ol>
                 <div class="resumen-acciones">
-                    <a href="${encodeURI(r.url)}" target="_blank" rel="noopener">📄 Ver el resumen completo en Sheets</a>
+                    <a href="${encodeURI(r.url)}" target="_blank" rel="noopener">Ver el resumen completo en Sheets</a>
                     <button class="btn-corte" onclick="document.getElementById('resumenPanel').style.display='none'">Cerrar</button>
                 </div>
             `;
         } catch (e) {
-            panel.innerHTML = `❌ No se pudo generar el resumen: ${escaparHTML(e.message)}
+            panel.innerHTML = `No se pudo generar el resumen: ${escaparHTML(e.message)}
                 <button class="btn-corte" onclick="document.getElementById('resumenPanel').style.display='none'">Cerrar</button>`;
         } finally {
             btn.disabled = false;
-            btn.textContent = "📊 Resumen del Mes";
+            btn.textContent = "Resumen del Mes";
         }
     }
 
@@ -2416,7 +2416,7 @@
         }
 
         if (!inventarioCargado) {
-            alert("⚠️ No se pudo cargar el inventario de la nube, por eso no se puede validar el stock.\nRevisa la conexión y presiona \"🔄 Sincronizar\" en el Mini Inventario antes de cobrar.");
+            alert("No se pudo cargar el inventario de la nube, por eso no se puede validar el stock.\nRevisa la conexión y presiona \"Sincronizar\" en el Mini Inventario antes de cobrar.");
             return;
         }
 
@@ -2454,7 +2454,7 @@
         const metodoPago = document.getElementById("metodoPagoSelect").value;
         const cambio = metodoPago === "Efectivo" ? calcularCambio() : null;
         if (cambio !== null && cambio < 0) {
-            alert(`⚠️ El pago no alcanza: faltan $${Math.abs(cambio).toFixed(2)}.\nCorrige el campo "Paga con" o déjalo vacío.`);
+            alert(`El pago no alcanza: faltan $${Math.abs(cambio).toFixed(2)}.\nCorrige el campo "Paga con" o déjalo vacío.`);
             return;
         }
 
@@ -2462,7 +2462,7 @@
         const nombreCliente = document.getElementById("clienteNombreInput").value.trim();
         const hayCanjes = carrito.some(item => item.canje);
         if (hayCanjes && (!clienteActual || clienteActual.telefono !== telefono)) {
-            alert("Para canjear puntos, presiona \"🔍 Ver puntos\" con el teléfono del cliente.");
+            alert("Para canjear puntos, presiona \"Ver puntos\" con el teléfono del cliente.");
             return;
         }
         if (document.getElementById("clienteTelInput").value.trim() && !telefono) {
@@ -2472,7 +2472,7 @@
 
         const btnCobrar = document.getElementById("btnCobrar");
         btnCobrar.disabled = true;
-        btnCobrar.textContent = "⏳ Guardando...";
+        btnCobrar.textContent = "Guardando...";
 
         let totalVenta = totalCarrito();
 
@@ -2482,7 +2482,7 @@
             tamano: item.tamano,
             fruta: item.fruta,
             toppingExtra: item.canje
-                ? `${item.topping_extra === "N/A" ? "" : item.topping_extra + " / "}🎁 CANJE LEALTAD 1 pza (-$${item.precio_base.toFixed(2)})`
+                ? `${item.topping_extra === "N/A" ? "" : item.topping_extra + " / "}CANJE LEALTAD 1 pza (-$${item.precio_base.toFixed(2)})`
                 : item.topping_extra,
             cantidad: item.cantidad,
             precioUnitario: item.precio,
@@ -2509,10 +2509,10 @@
             const data = await llamarServidor(payload, "POST");
 
             if (data.status === "success") {
-                let mensaje = `✅ Venta registrada exitosamente.\n📋 Venta N°: ${data.numOrden}\n🍳 Enviada a Comandas.`;
-                if (cambio !== null) mensaje += `\n💵 Cambio a entregar: $${cambio.toFixed(2)}`;
+                let mensaje = `Venta registrada exitosamente.\nVenta N°: ${data.numOrden}\nEnviada a Comandas.`;
+                if (cambio !== null) mensaje += `\nCambio a entregar: $${cambio.toFixed(2)}`;
                 if (data.puntosCliente !== null && data.puntosCliente !== undefined) {
-                    mensaje += `\n⭐ ${nombreCliente || "El cliente"} ahora tiene ${textoPuntos(data.puntosCliente)}.`;
+                    mensaje += `\n${nombreCliente || "El cliente"} ahora tiene ${textoPuntos(data.puntosCliente)}.`;
                 }
 
                 carrito = [];
@@ -2523,30 +2523,30 @@
                 await cargarInventarioNube();
 
                 const bajos = productosConStockBajo();
-                if (bajos.length) mensaje += `\n\n⚠️ STOCK BAJO:\n- ${bajos.join("\n- ")}`;
+                if (bajos.length) mensaje += `\n\nSTOCK BAJO:\n- ${bajos.join("\n- ")}`;
 
                 if (Array.isArray(data.insumosNuevosBajos) && data.insumosNuevosBajos.length) {
-                    mensaje += `\n\n⚠️ INSUMOS POR ACABARSE:\n- ` +
+                    mensaje += `\n\nINSUMOS POR ACABARSE:\n- ` +
                         data.insumosNuevosBajos.map(i => `${i.nombre}: quedan ${i.stock}`).join("\n- ");
                     if (data.avisoGerente && data.avisoGerente.enviado) {
-                        mensaje += `\n📧 Ya se avisó al gerente por correo.`;
+                        mensaje += `\nYa se avisó al gerente por correo.`;
                     } else if (data.avisoGerente && data.avisoGerente.motivo) {
-                        mensaje += `\n⚠️ No se avisó al gerente: ${data.avisoGerente.motivo}`;
+                        mensaje += `\nNo se avisó al gerente: ${data.avisoGerente.motivo}`;
                     }
                 }
                 if (data.insumosError) {
-                    mensaje += `\n\n⚠️ Los insumos de esta venta no se descontaron: ${data.insumosError}`;
+                    mensaje += `\n\nLos insumos de esta venta no se descontaron: ${data.insumosError}`;
                 }
                 alert(mensaje);
             } else {
-                alert("❌ Error en el servidor: " + data.message);
+                alert("Error en el servidor: " + data.message);
             }
 
         } catch (error) {
-            alert("❌ Error al guardar la venta: " + error.message);
+            alert("Error al guardar la venta: " + error.message);
         } finally {
             btnCobrar.disabled = false;
-            btnCobrar.textContent = "☁️ Cobrar y Mandar a Comandas";
+            btnCobrar.textContent = "Cobrar y Mandar a Comandas";
         }
     }
 
@@ -2602,7 +2602,7 @@
                 renderKDS();
             }
         } catch (e) {
-            alert("❌ No se pudo guardar el cambio de la comanda: " + e.message);
+            alert("No se pudo guardar el cambio de la comanda: " + e.message);
             cargarComandas();
         }
     }
@@ -2654,7 +2654,7 @@
                         const esTaro = p.includes(HELADOS.temporada1) || p.includes(HELADOS.temporada3);
 
                         if (esTaro) {
-                            badges.push(`<span class="kds-badge taro">🟣 ${p}</span>`);
+                            badges.push(`<span class="kds-badge taro">${p}</span>`);
                         } else if (esCritico) {
                             badges.push(`<span class="kds-badge alert">${p}</span>`);
                         } else {
@@ -2675,20 +2675,20 @@
 
             const idSeguro = String(comanda.id).replace(/[^\w-]/g, "");
             const nombreCliente = comanda.cliente
-                ? `<div class="kds-cliente">👤 ${escaparHTML(comanda.cliente)}</div>`
+                ? `<div class="kds-cliente">Cliente: ${escaparHTML(comanda.cliente)}</div>`
                 : "";
             let cardHTML = `
                 <div class="kds-card ${retrasado ? 'delayed' : ''} ${comandasNuevas.has(comanda.id) ? 'nueva' : ''}">
                     <div class="kds-card-head">
                         <span class="kds-order-num">#Orden ${escaparHTML(comanda.numOrden)}</span>
-                        <span class="kds-timer">⏱️ hace ${Math.max(0, minutos)} min</span>
+                        <span class="kds-timer">hace ${Math.max(0, minutos)} min</span>
                     </div>
                     ${nombreCliente}
                     <div>${itemsHTML}</div>
                     <div class="kds-card-actions">
                         ${comanda.estado === "preparando"
-                            ? `<button class="btn-kds-ready" onclick="cambiarEstadoComanda('${idSeguro}', 'listo')">✅ Marcar Listo</button>`
-                            : `<button class="btn-kds-deliver" onclick="cambiarEstadoComanda('${idSeguro}', 'entregado')">📦 Entregar y Quitar</button>`
+                            ? `<button class="btn-kds-ready" onclick="cambiarEstadoComanda('${idSeguro}', 'listo')">Marcar Listo</button>`
+                            : `<button class="btn-kds-deliver" onclick="cambiarEstadoComanda('${idSeguro}', 'entregado')">Entregar y Quitar</button>`
                         }
                     </div>
                 </div>
@@ -2709,11 +2709,11 @@
         const sync = document.getElementById("kdsSync");
         if (errorSyncComandas) {
             sync.className = "kds-sync error";
-            sync.textContent = "⚠️ Sin conexión: las comandas pueden no estar al día";
+            sync.textContent = "Sin conexión: las comandas pueden no estar al día";
         } else if (ultimaSyncComandas) {
             const hora = new Date(ultimaSyncComandas).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
             sync.className = "kds-sync";
-            sync.textContent = `🔄 Compartidas · actualizado ${hora}`;
+            sync.textContent = `Compartidas · actualizado ${hora}`;
         }
     }
 
