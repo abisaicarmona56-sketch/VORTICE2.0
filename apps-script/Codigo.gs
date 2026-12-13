@@ -53,7 +53,10 @@ const INSUMOS_CATALOGO = [
   { clave: "fajilla", nombre: "Fajilla de café" },
   { clave: "vasoVortice", nombre: "Vaso de cartón Vórtice" },
   { clave: "charolaCroissantCookie", nombre: "Charola croissant y cookie" },
-  { clave: "vasoSundae", nombre: "Vaso para sundae" }
+  { clave: "vasoSundae", nombre: "Vaso para sundae" },
+  { clave: "charolaTransparente", nombre: "Charolas transparentes" },
+  { clave: "paqueteCucharas", nombre: "Paquetes de cucharas" },
+  { clave: "paqueteServilletas", nombre: "Paquetes de servilletas" }
 ];
 const ENCABEZADOS_INSUMOS = ["Clave", "Insumo", "Stock", "Avisado al gerente"];
 const HOJA_RESUMEN = "📊 Resumen";
