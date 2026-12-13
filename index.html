@@ -1055,13 +1055,13 @@
         const claveUsada = localStorage.getItem("vortice_clave") || "";
         let res;
         if (metodo === "GET") {
-            const params = new URLSearchParams({ ...datos, clave: claveUsada });
+            const params = new URLSearchParams({ ...datos, clave: claveUsada, gerente: contrasenaGerente });
             res = await fetch(`${URL_GOOGLE_SHEETS}?${params}`);
         } else {
             res = await fetch(URL_GOOGLE_SHEETS, {
                 method: "POST",
                 headers: { "Content-Type": "text/plain;charset=utf-8" },
-                body: JSON.stringify({ ...datos, clave: claveUsada })
+                body: JSON.stringify({ ...datos, clave: claveUsada, gerente: contrasenaGerente })
             });
         }
         if (!res.ok) throw new Error(`el servidor respondió ${res.status}`);
@@ -1077,9 +1077,60 @@
             return llamarServidor(datos, metodo, false);
         }
         if (data && data.status === "error") {
-            throw new Error(data.message || "error del servidor");
+            const error = new Error(data.message || "error del servidor");
+            error.codigo = data.codigo;
+            throw error;
         }
         return data;
+    }
+
+    // ===== CONTRASEÑA DE GERENTE (Caja, Inventario e Insumos) =====
+    // Se guarda solo en memoria: al recargar la página se vuelve a pedir.
+    // El servidor la valida (propiedad CLAVE_GERENTE del Apps Script).
+    const PESTANAS_PROTEGIDAS = ["caja", "inventario", "insumos"];
+    const MINUTOS_SESION_GERENTE = 10;
+    let contrasenaGerente = "";
+    let gerenteDesbloqueadoHasta = 0;
+
+    function gerenteDesbloqueado() {
+        return Date.now() < gerenteDesbloqueadoHasta;
+    }
+
+    function extenderSesionGerente() {
+        if (gerenteDesbloqueado()) gerenteDesbloqueadoHasta = Date.now() + MINUTOS_SESION_GERENTE * 60000;
+    }
+
+    function bloquearGerente() {
+        contrasenaGerente = "";
+        gerenteDesbloqueadoHasta = 0;
+    }
+
+    async function asegurarGerente() {
+        if (gerenteDesbloqueado()) { extenderSesionGerente(); return true; }
+        for (let intento = 0; intento < 3; intento++) {
+            try {
+                const data = await llamarServidor({ accion: "verificarGerente" });
+                if (data.requerida === undefined) {
+                    alert("El Apps Script no está actualizado: no tiene la contraseña de gerente. Pega el script nuevo y publica una nueva versión.");
+                    return false;
+                }
+                gerenteDesbloqueadoHasta = Date.now() + MINUTOS_SESION_GERENTE * 60000;
+                return true;
+            } catch (e) {
+                if (e.codigo !== "GERENTE_INVALIDO") {
+                    alert("No se pudo comprobar la contraseña: " + e.message);
+                    return false;
+                }
+                const escrita = prompt(intento === 0
+                    ? "Escribe la contraseña de gerente para entrar:"
+                    : "Contraseña incorrecta. Intenta de nuevo:");
+                if (!escrita) { bloquearGerente(); return false; }
+                contrasenaGerente = escrita;
+            }
+        }
+        bloquearGerente();
+        alert("Contraseña incorrecta.");
+        return false;
     }
 
     // ===== HELADOS: cambia aquí los nombres y los recargos =====
@@ -1328,8 +1379,16 @@
     localStorage.removeItem("vortice_comandas");
 
     // ===== PESTAÑAS: Venta / Caja / Inventario (se recuerda la última abierta) =====
-    function mostrarPestana(nombre) {
+    async function mostrarPestana(nombre) {
         if (!document.getElementById(`pestana-${nombre}`)) nombre = "venta";
+        if (PESTANAS_PROTEGIDAS.includes(nombre)) {
+            const yaAbierta = gerenteDesbloqueado();
+            if (!(await asegurarGerente())) {
+                nombre = "venta";
+            } else if (nombre === "caja" && !yaAbierta) {
+                cargarGastosHoy();
+            }
+        }
         document.querySelectorAll(".pestana").forEach(p => p.classList.toggle("active", p.id === `pestana-${nombre}`));
         document.querySelectorAll(".btn-pestana").forEach(b => b.classList.toggle("active", b.id === `tab-${nombre}`));
         localStorage.setItem("vortice_pestana", nombre);
@@ -1369,11 +1428,19 @@
 
         seleccionarProducto("");
         cargarInventarioNube();
-        cargarGastosHoy();
         renderCarrito();
         cargarComandas();
         setInterval(() => { if (!document.hidden) cargarComandas(); }, INTERVALO_COMANDAS);
         setInterval(actualizarTiemposKDS, 30000);
+        // Candado: se vuelve a cerrar solo tras unos minutos sin usar la página
+        ["click", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, extenderSesionGerente, true));
+        setInterval(() => {
+            if (!gerenteDesbloqueado()) {
+                if (contrasenaGerente) bloquearGerente();
+                const activa = document.querySelector(".pestana.active");
+                if (activa && PESTANAS_PROTEGIDAS.some(n => activa.id === `pestana-${n}`)) mostrarPestana("venta");
+            }
+        }, 15000);
         document.addEventListener("visibilitychange", () => { if (!document.hidden) cargarComandas(); });
     };
 
