@@ -1080,6 +1080,16 @@
             }
             return llamarServidor(datos, metodo, false);
         }
+        // Si la contraseña de gerente falta o venció, se pide y se repite la operación una vez
+        if (data && data.codigo === "GERENTE_INVALIDO" && reintentar && datos.accion !== "verificarGerente") {
+            const escrita = prompt("Se necesita la contraseña de gerente:");
+            if (escrita) {
+                contrasenaGerente = escrita;
+                gerenteDesbloqueadoHasta = Date.now() + MINUTOS_SESION_GERENTE * 60000;
+                return llamarServidor(datos, metodo, false);
+            }
+            bloquearGerente();
+        }
         if (data && data.status === "error") {
             const error = new Error(data.message || "error del servidor");
             error.codigo = data.codigo;
