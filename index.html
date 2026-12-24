@@ -2600,7 +2600,9 @@
             const data = await llamarServidor(payload, "POST");
 
             if (data.status === "success") {
-                let mensaje = `Venta registrada exitosamente.\nVenta N°: ${data.numOrden}\nEnviada a Comandas.`;
+                let mensaje = `Venta registrada exitosamente.\nVenta N°: ${data.numOrden}\n` + (data.comandaError
+                    ? `NO se mandó a Comandas: avisa a quien prepara. (${data.comandaError})`
+                    : "Enviada a Comandas.");
                 if (cambio !== null) mensaje += `\nCambio a entregar: $${cambio.toFixed(2)}`;
                 if (data.puntosCliente !== null && data.puntosCliente !== undefined) {
                     mensaje += `\n${nombreCliente || "El cliente"} ahora tiene ${textoPuntos(data.puntosCliente)}.`;

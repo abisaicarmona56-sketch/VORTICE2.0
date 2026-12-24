@@ -17,8 +17,12 @@
  * En el archivo maestro también viven:
  *      · "Comandas": pedidos en preparación, compartidos entre todos los dispositivos
  *      · "Clientes": tarjeta de lealtad (beta) por número de teléfono
- * En cada archivo del mes se genera la pestaña "📊 Resumen" (botón en la página
+ * En cada archivo del mes se genera la pestaña "Resumen del mes" (botón en la página
  * o automático cada noche si ejecutas una vez instalarResumenDiario).
+ *
+ * Diseño de las hojas: las pestañas nuevas ya nacen con los colores y formatos de Vórtice.
+ * Para dárselos a las que ya existían, ejecuta una vez darFormatoProfesional desde el
+ * editor. No cambia ningún dato.
  *
  * Clave de acceso (opcional, recomendada):
  *  Configuración del proyecto ⚙️ → Propiedades de la secuencia de comandos →
@@ -59,7 +63,8 @@ const INSUMOS_CATALOGO = [
   { clave: "paqueteServilletas", nombre: "Paquetes de servilletas" }
 ];
 const ENCABEZADOS_INSUMOS = ["Clave", "Insumo", "Stock", "Avisado al gerente"];
-const HOJA_RESUMEN = "📊 Resumen";
+const HOJA_RESUMEN = "Resumen del mes";
+const HOJA_RESUMEN_ANTERIOR = "📊 Resumen"; // así se llamaba en los primeros archivos
 
 // Tarjeta de lealtad (beta): puntos que gana el cliente por cada compra pagada
 const PUNTOS_POR_COMPRA = 1;
@@ -225,11 +230,12 @@ function obtenerArchivoDelMes(fecha, crearSiFalta) {
   return nuevo;
 }
 
-/** Pone encabezados y deja la columna de fecha como texto para que Sheets no la reinterprete */
+/** Pone encabezados y diseño, y deja la columna de fecha como texto para que Sheets no la reinterprete */
 function prepararHoja(hoja, encabezados) {
   hoja.getRange(1, 1, 1, encabezados.length).setValues([encabezados]).setFontWeight("bold");
   hoja.setFrozenRows(1);
   hoja.getRange("B:B").setNumberFormat("@");
+  vestirHojaNueva(hoja);
 }
 
 function obtenerHojaSemana(archivo, fecha, crearSiFalta) {
@@ -295,8 +301,34 @@ function obtenerFechaCorta(valor) {
   return "";
 }
 
+/** Texto "dd/MM/yyyy HH:mm:ss" de una celda, aunque Sheets la haya convertido en fecha */
+function textoFechaHora(valor) {
+  return valor instanceof Date
+    ? Utilities.formatDate(valor, ZONA_HORARIA, "dd/MM/yyyy HH:mm:ss")
+    : String(valor);
+}
+
 function aNumero(texto) {
   return parseFloat(String(texto).replace(/[^0-9.-]+/g, "")) || 0;
+}
+
+/** Agrega filas al final si la hoja (nace con 1000) ya no alcanza; heredan el formato de la última */
+function asegurarFilas(hoja, ultimaNecesaria) {
+  const filas = hoja.getMaxRows();
+  if (ultimaNecesaria > filas) hoja.insertRowsAfter(filas, Math.max(ultimaNecesaria - filas, 200));
+}
+
+/**
+ * Borra las filas indicadas. Google no deja quitar todas las que no están congeladas, así que
+ * si ya no va a quedar ninguna se agrega antes una vacía. (Con cada comanda entregada la hoja
+ * pierde una fila: después de unas mil órdenes, sin esto las ventas empezarían a marcar error.)
+ */
+function borrarFilas(hoja, filas) {
+  if (!filas.length) return;
+  const total = hoja.getMaxRows();
+  if (total - hoja.getFrozenRows() <= filas.length) hoja.insertRowAfter(total);
+  // De abajo hacia arriba, para que las de arriba no cambien de número
+  filas.slice().sort((a, b) => b - a).forEach(f => hoja.deleteRow(f));
 }
 
 /** Busca el último ID válido de una hoja y devuelve el siguiente (se reinicia en 1 cada día) */
@@ -326,7 +358,7 @@ function obtenerResumenGastosHoy(archivoMes, hoyCorta) {
   const ultimaFila = hoja.getLastRow();
   if (ultimaFila <= 1) return resultado;
 
-  const valores = hoja.getRange(2, 1, ultimaFila - 1, 5).getDisplayValues();
+  const valores = hoja.getRange(2, 1, ultimaFila - 1, 5).getValues();
   for (let i = 0; i < valores.length; i++) {
     if (obtenerFechaCorta(valores[i][1]) !== hoyCorta) continue;
 
@@ -339,8 +371,8 @@ function obtenerResumenGastosHoy(archivoMes, hoyCorta) {
     resultado.totalGastos += monto;
 
     resultado.gastos.push({
-      idGasto: valores[i][0],
-      fechaHora: valores[i][1],
+      idGasto: String(valores[i][0]),
+      fechaHora: textoFechaHora(valores[i][1]),
       concepto: String(valores[i][2]).trim(),
       monto: monto,
       metodo: metodo
@@ -394,7 +426,7 @@ function doGet(e) {
     });
   }
 
-  // RESUMEN DEL MES: regenera la pestaña "📊 Resumen" y devuelve los números
+  // RESUMEN DEL MES: regenera la pestaña "Resumen del mes" y devuelve los números
   if (params.accion === "resumenMes") {
     const archivo = obtenerArchivoDelMes(ahora, false);
     if (!archivo) return responderJSON({ status: "error", message: "Este mes todavía no tiene ventas." });
@@ -429,7 +461,7 @@ function doGet(e) {
 
     const hojaSemana = archivoMes ? obtenerHojaSemana(archivoMes, ahora, false) : null;
     if (hojaSemana && hojaSemana.getLastRow() > 1) {
-      const valores = hojaSemana.getRange(2, 1, hojaSemana.getLastRow() - 1, 11).getDisplayValues();
+      const valores = hojaSemana.getRange(2, 1, hojaSemana.getLastRow() - 1, 11).getValues();
       for (let i = 0; i < valores.length; i++) {
         if (obtenerFechaCorta(valores[i][1]) !== hoyCorta) continue;
         const subtotal = aNumero(valores[i][9]);
@@ -605,8 +637,9 @@ function doPost(e) {
       Math.max(0, parseInt(it.puntosCanje, 10) || 0)
     ]);
 
-    hojaSemana.getRange(hojaSemana.getLastRow() + 1, 1, filas.length, ENCABEZADOS_VENTAS.length)
-      .setValues(filas);
+    const primeraFila = hojaSemana.getLastRow() + 1;
+    asegurarFilas(hojaSemana, primeraFila + filas.length - 1);
+    hojaSemana.getRange(primeraFila, 1, filas.length, ENCABEZADOS_VENTAS.length).setValues(filas);
 
     if (rawData.descuentoInventario) {
       descontarStock(maestro, rawData.descuentoInventario);
@@ -630,8 +663,14 @@ function doPost(e) {
       puntosCliente = guardarCompraCliente(telefono, nombreFinal, cliente, ganados, puntosCanje, fechaHoraCompleta);
     }
 
-    // Comanda compartida para la pantalla de preparación
-    agregarComanda(nuevoIdVenta, fechaHoraCompleta, nombreFinal, items);
+    // Comanda compartida para la pantalla de preparación. La venta ya quedó guardada: si esto
+    // falla se avisa en la página, pero no se responde error (la cobrarían dos veces).
+    let comandaError = "";
+    try {
+      agregarComanda(nuevoIdVenta, fechaHoraCompleta, nombreFinal, items);
+    } catch (errComanda) {
+      comandaError = String(errComanda);
+    }
 
     return responderJSON({
       status: "success",
@@ -639,7 +678,8 @@ function doPost(e) {
       puntosCliente: puntosCliente,
       insumosNuevosBajos: infoInsumos.nuevosBajos,
       avisoGerente: infoInsumos.avisoGerente,
-      insumosError: infoInsumos.error
+      insumosError: infoInsumos.error,
+      comandaError: comandaError
     });
 
   } catch (err) {
@@ -699,6 +739,7 @@ function inicializarHojaInventario(ss) {
   hoja.appendRow(["cookies", 0]);
   hoja.appendRow(["panMuerto", 0]);
   hoja.appendRow(["bolsasHelado", 0]);
+  vestirHojaNueva(hoja);
   return hoja;
 }
 
@@ -709,11 +750,13 @@ function inicializarHojaInventario(ss) {
 /** Devuelve la hoja Insumos; la crea y agrega los insumos que falten (con stock 0) */
 function obtenerHojaInsumos(ss) {
   let hoja = ss.getSheetByName(HOJA_INSUMOS);
+  let nueva = false;
   if (!hoja) {
     try {
       hoja = ss.insertSheet(HOJA_INSUMOS);
       hoja.getRange(1, 1, 1, ENCABEZADOS_INSUMOS.length).setValues([ENCABEZADOS_INSUMOS]).setFontWeight("bold");
       hoja.setFrozenRows(1);
+      nueva = true;
     } catch (e) {
       hoja = ss.getSheetByName(HOJA_INSUMOS); // otro dispositivo la creó al mismo tiempo
       if (!hoja) throw e;
@@ -723,6 +766,7 @@ function obtenerHojaInsumos(ss) {
   INSUMOS_CATALOGO.forEach(ins => {
     if (existentes.indexOf(ins.clave) === -1) hoja.appendRow([ins.clave, ins.nombre, 0, "no"]);
   });
+  if (nueva) vestirHojaNueva(hoja);
   return hoja;
 }
 
@@ -845,6 +889,7 @@ function obtenerHojaMaestro(nombre, encabezados) {
     hoja.getRange(1, 1, 1, encabezados.length).setValues([encabezados]).setFontWeight("bold");
     hoja.setFrozenRows(1);
     hoja.getRange("A:A").setNumberFormat("@"); // IDs y teléfonos como texto
+    vestirHojaNueva(hoja);
   }
   return hoja;
 }
@@ -900,11 +945,11 @@ function limpiarComandasViejas(hoja) {
   if (hoja.getLastRow() <= 1) return;
   const limite = Date.now() - HORAS_VIDA_COMANDA * 3600000;
   const datos = hoja.getRange(2, 1, hoja.getLastRow() - 1, 5).getValues();
-  for (let i = datos.length - 1; i >= 0; i--) {
-    if (datos[i][4] === "entregado" || Number(datos[i][3]) < limite) {
-      hoja.deleteRow(i + 2);
-    }
-  }
+  const viejas = [];
+  datos.forEach((f, i) => {
+    if (f[4] === "entregado" || Number(f[3]) < limite) viejas.push(i + 2);
+  });
+  borrarFilas(hoja, viejas);
 }
 
 function cambiarEstadoComanda(id, estado) {
@@ -913,7 +958,7 @@ function cambiarEstadoComanda(id, estado) {
   const ids = hoja.getRange(2, 1, hoja.getLastRow() - 1, 1).getDisplayValues();
   for (let i = 0; i < ids.length; i++) {
     if (ids[i][0] === id) {
-      if (estado === "entregado") hoja.deleteRow(i + 2);
+      if (estado === "entregado") borrarFilas(hoja, [i + 2]);
       else hoja.getRange(i + 2, 5).setValue(estado);
       return true;
     }
@@ -967,7 +1012,270 @@ function guardarCompraCliente(telefono, nombre, cliente, ganados, canjeados, fec
 }
 
 // ======================================================================
-// RESUMEN DEL MES (pestaña "📊 Resumen" en el archivo del mes)
+// ASPECTO DE LAS HOJAS
+// Esta sección solo cambia cómo se ven las hojas, nunca lo que guardan.
+// ======================================================================
+
+const COLOR = {
+  ciruela: "#992D54",
+  ciruelaOscuro: "#741D3D",
+  rosa: "#E1C0C9",
+  rosaClaro: "#F8F0F3",
+  tinta: "#1B1718",
+  gris: "#6E6266",
+  grisClaro: "#A09398",
+  verde: "#1D4A2C",
+  verdeClaro: "#E3EFE6",
+  ambar: "#7A4F00",
+  ambarClaro: "#FDF1D8",
+  rojo: "#A61C22",
+  rojoClaro: "#FBE4E5",
+  blanco: "#FFFFFF"
+};
+const FUENTE_TITULOS = "Montserrat";
+const FUENTE_TEXTO = "Roboto";
+
+const TEXTO = "@"; // tal cual: Sheets no lo convierte en fecha ni en número
+const ENTERO = "0";
+const PESOS = "$#,##0.00";
+
+// Franjas en renglones alternados, solo donde hay datos
+const FRANJA_POR_RENGLON = '=((-1)^ROW()=-1)*($A2<>"")=1';
+
+/**
+ * Cómo se ve cada pestaña. Por columna: [ancho en pixeles, alineación, formato].
+ *
+ * Ojo con los formatos: "Fecha y Hora" va SIEMPRE como texto (si Sheets la vuelve fecha, el
+ * corte y el resumen podrían dejar de contar esas ventas) y los ID no llevan comas ni decimales.
+ *
+ * En las reglas de color, (-1)^n vale -1 solo cuando n es impar. Se escriben sin separar datos
+ * con coma o punto y coma, porque eso cambia según el país configurado en la hoja. Sheets
+ * aplica la primera regla que se cumple, por eso la más específica va arriba.
+ */
+const ASPECTO_HOJAS = {
+  // Todas las pestañas "Semana N (...)". Las franjas van por orden, no por renglón:
+  // los productos de una misma venta quedan juntos en la misma franja.
+  Semana: {
+    pestana: COLOR.rosa,
+    encabezados: ENCABEZADOS_VENTAS,
+    columnas: [
+      [80, "center", ENTERO],        // ID Venta
+      [150, "left", TEXTO],          // Fecha y Hora
+      [180, "left", TEXTO],          // Producto
+      [180, "left", TEXTO],          // Base / Sabor
+      [95, "left", TEXTO],           // Tamaño
+      [140, "left", TEXTO],          // Fruta
+      [330, "left", TEXTO],          // Topping / Extra
+      [90, "center", ENTERO],        // Cantidad
+      [105, "right", PESOS],         // Precio Unitario
+      [105, "right", PESOS],         // Subtotal
+      [140, "center", TEXTO],        // Método de Pago
+      [190, "left", TEXTO],          // Cliente
+      [100, "center", '0;-0;"–"']    // Puntos canjeados (el cero se ve como una raya)
+    ],
+    negritas: [10],
+    reglas: [
+      { donde: "E2:G", si: '=((-1)^$A2=-1)*(E2="N/A")=1', fondo: COLOR.rosaClaro, letra: COLOR.grisClaro },
+      { donde: "E2:G", si: '=E2="N/A"', letra: COLOR.grisClaro },
+      { donde: "A2:M", si: "=(-1)^$A2=-1", fondo: COLOR.rosaClaro }
+    ]
+  },
+
+  [HOJA_GASTOS]: {
+    pestana: COLOR.rojo,
+    encabezados: ENCABEZADOS_GASTOS,
+    columnas: [
+      [80, "center", ENTERO],        // ID Gasto
+      [150, "left", TEXTO],          // Fecha y Hora
+      [340, "left", TEXTO],          // Concepto
+      [120, "right", PESOS],         // Monto
+      [130, "center", TEXTO]         // Método
+    ],
+    negritas: [4],
+    reglas: [{ donde: "A2:E", si: FRANJA_POR_RENGLON, fondo: COLOR.rosaClaro }]
+  },
+
+  [HOJA_INVENTARIO]: {
+    pestana: COLOR.verde,
+    encabezados: ["Producto", "Stock"],
+    columnas: [
+      [260, "left", null],           // clave del sistema; se muestra el nombre (ver `nombres`)
+      [150, "right", '0;-0;"Agotado   "0']
+    ],
+    negritas: [2],
+    lineas: true,
+    // La celda sigue guardando la clave que usa el sistema; solo cambia lo que se lee en pantalla
+    nombres: { vortices: "Vórtices", cookies: "Galletas", panMuerto: "Croissants", bolsasHelado: "Bolsas de helado" },
+    reglas: [{ donde: "B2:B", si: '=($B2=0)*($A2<>"")=1', fondo: COLOR.rojoClaro, letra: COLOR.rojo }]
+  },
+
+  [HOJA_INSUMOS]: {
+    pestana: COLOR.verde,
+    encabezados: ENCABEZADOS_INSUMOS,
+    columnas: [
+      [170, "left", TEXTO],          // Clave (oculta)
+      [260, "left", TEXTO],          // Insumo
+      [150, "right", `[<=${UMBRAL_AVISO_INSUMOS}]"Por surtir   "0;[>${UMBRAL_AVISO_INSUMOS}]0;0`], // Stock
+      [130, "center", TEXTO]         // Avisado al gerente: "sí" / "no"
+    ],
+    negritas: [3],
+    ocultas: [1],
+    lineas: true,
+    reglas: [{ donde: "C2:C", si: `=($C2<=${UMBRAL_AVISO_INSUMOS})*($B2<>"")=1`, fondo: COLOR.rojoClaro, letra: COLOR.rojo }]
+  },
+
+  [HOJA_COMANDAS]: {
+    pestana: COLOR.ciruela,
+    encabezados: ENCABEZADOS_COMANDAS,
+    columnas: [
+      [90, "left", TEXTO],           // ID (oculta)
+      [90, "center", ENTERO],        // N° Orden
+      [150, "left", TEXTO],          // Fecha y Hora
+      [130, "right", ENTERO],        // Timestamp (oculta)
+      [120, "center", TEXTO],        // Estado
+      [220, "left", TEXTO],          // Cliente
+      [300, "left", TEXTO]           // Productos en JSON (oculta)
+    ],
+    ocultas: [1, 4, 7],
+    reglas: [
+      { donde: "E2:E", si: '=E2="listo"', fondo: COLOR.verdeClaro, letra: COLOR.verde },
+      { donde: "E2:E", si: '=E2="preparando"', fondo: COLOR.ambarClaro, letra: COLOR.ambar },
+      { donde: "A2:G", si: "=(-1)^$B2=-1", fondo: COLOR.rosaClaro }
+    ]
+  },
+
+  [HOJA_CLIENTES]: {
+    pestana: COLOR.ciruela,
+    encabezados: ENCABEZADOS_CLIENTES,
+    columnas: [
+      [130, "left", TEXTO],          // Teléfono
+      [220, "left", TEXTO],          // Nombre
+      [90, "right", ENTERO],         // Puntos
+      [90, "right", ENTERO],         // Compras
+      [110, "right", ENTERO],        // Puntos canjeados
+      [160, "center", TEXTO]         // Última visita
+    ],
+    negritas: [3],
+    reglas: [{ donde: "A2:F", si: FRANJA_POR_RENGLON, fondo: COLOR.rosaClaro }]
+  }
+};
+
+/**
+ * Le da el diseño de Vórtice a una pestaña del sistema. Las que no conoce no las toca.
+ * Devuelve true si le dio formato.
+ */
+function vestirHoja(hoja) {
+  const nombre = hoja.getName();
+  const aspecto = ASPECTO_HOJAS[nombre.indexOf("Semana ") === 0 ? "Semana" : nombre];
+  if (!aspecto) return false;
+  // Un inventario sin renglón de encabezados se deja como está: ponérselos taparía un producto
+  if (aspecto.nombres && aspecto.nombres[String(hoja.getRange(1, 1).getValue()).trim()]) return false;
+
+  const columnas = aspecto.columnas;
+  const filas = hoja.getMaxRows();
+
+  hoja.setHiddenGridlines(true);
+  hoja.setTabColor(aspecto.pestana);
+  hoja.setFrozenRows(1);
+  hoja.getRange(1, 1, filas, columnas.length)
+    .setFontFamily(FUENTE_TEXTO).setFontSize(10).setFontColor(COLOR.tinta)
+    .setVerticalAlignment("middle").setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP);
+
+  columnas.forEach((c, i) => {
+    const columna = hoja.getRange(1, i + 1, filas, 1);
+    hoja.setColumnWidth(i + 1, c[0]);
+    columna.setHorizontalAlignment(c[1]);
+    if (c[2]) columna.setNumberFormat(c[2]);
+  });
+  (aspecto.negritas || []).forEach(c => hoja.getRange(1, c, filas, 1).setFontWeight("bold"));
+  (aspecto.ocultas || []).forEach(c => {
+    hoja.getRange(1, c, filas, 1).setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
+    hoja.hideColumns(c);
+  });
+
+  if (filas > 1) hoja.setRowHeights(2, filas - 1, 26);
+  hoja.setRowHeight(1, 40);
+  const encabezado = hoja.getRange(1, 1, 1, columnas.length);
+  encabezado.setValues([aspecto.encabezados])
+    .setBackground(COLOR.ciruela).setFontColor(COLOR.blanco)
+    .setFontFamily(FUENTE_TITULOS).setFontWeight("bold");
+
+  const conDatos = hoja.getLastRow() - 1;
+  if (aspecto.lineas && conDatos > 0) {
+    hoja.getRange(2, 1, conDatos, columnas.length)
+      .setBorder(null, null, true, null, null, true, COLOR.rosa, SpreadsheetApp.BorderStyle.SOLID);
+  }
+  if (aspecto.nombres && conDatos > 0) {
+    hoja.getRange(2, 1, conDatos, 1).getValues().forEach((f, i) => {
+      const visible = aspecto.nombres[String(f[0]).trim()];
+      if (visible) hoja.getRange(i + 2, 1).setNumberFormat(`0;-0;0;"${visible}"`);
+    });
+  }
+
+  hoja.setConditionalFormatRules(aspecto.reglas.map(r => {
+    const regla = SpreadsheetApp.newConditionalFormatRule()
+      .whenFormulaSatisfied(r.si).setRanges([hoja.getRange(r.donde)]);
+    if (r.fondo) regla.setBackground(r.fondo);
+    if (r.letra) regla.setFontColor(r.letra);
+    return regla.build();
+  }));
+  return true;
+}
+
+/**
+ * Para las pestañas que se crean a media venta: el diseño es un adorno, así que si falla
+ * solo se anota en el registro. Lo escrito antes se guarda primero (flush) para que un
+ * error del formato no se lo lleve.
+ */
+function vestirHojaNueva(hoja) {
+  SpreadsheetApp.flush();
+  try {
+    vestirHoja(hoja);
+    SpreadsheetApp.flush();
+  } catch (e) {
+    Logger.log(`No se pudo dar formato a "${hoja.getName()}": ${e}`);
+  }
+}
+
+/**
+ * Ejecútala UNA vez desde el editor para darles el diseño nuevo a las hojas que ya existían:
+ * este archivo y el de cada mes. No borra ni cambia ningún dato y se puede repetir.
+ */
+function darFormatoProfesional() {
+  const fallas = [];
+  const vestir = (archivo, hoja) => {
+    try {
+      vestirHoja(hoja);
+      SpreadsheetApp.flush();
+    } catch (e) {
+      fallas.push(`${archivo.getName()} → ${hoja.getName()}: ${e}`);
+    }
+  };
+
+  const maestro = SpreadsheetApp.getActiveSpreadsheet();
+  maestro.getSheets().forEach(h => vestir(maestro, h));
+  Logger.log(`Listo: ${maestro.getName()}`);
+
+  const props = PropertiesService.getScriptProperties();
+  props.getKeys().filter(k => /^ARCHIVO_\d{4}-\d{2}$/.test(k)).sort().forEach(k => {
+    try {
+      const id = props.getProperty(k);
+      if (DriveApp.getFileById(id).isTrashed()) return;
+      const archivo = SpreadsheetApp.openById(id);
+      archivo.getSheets().forEach(h => vestir(archivo, h));
+      generarResumenMes(archivo);
+      Logger.log(`Listo: ${archivo.getName()} → ${archivo.getUrl()}`);
+    } catch (e) {
+      fallas.push(`${k}: ${e}`);
+    }
+  });
+
+  if (fallas.length) Logger.log(`Esto no se pudo:\n${fallas.join("\n")}`);
+  else Logger.log("Todas las hojas quedaron con el diseño nuevo.");
+}
+
+// ======================================================================
+// RESUMEN DEL MES (pestaña "Resumen del mes" en el archivo del mes)
 // ======================================================================
 
 const DIAS_SEMANA = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
@@ -978,6 +1286,7 @@ function generarResumenMes(archivo) {
   const productos = {};          // "Producto (variante)" -> { cantidad, monto }
   const porDia = DIAS_SEMANA.map(() => ({ monto: 0, ordenes: {} }));
   const porHora = {};            // "HH" -> { monto, ordenes }
+  const porFecha = {};           // día del mes (1 a 31) -> { monto, ordenes }
   let totalVentas = 0;
   let canjes = 0;
   let puntosCanjeados = 0;
@@ -988,8 +1297,7 @@ function generarResumenMes(archivo) {
       const ancho = Math.min(hoja.getLastColumn(), ENCABEZADOS_VENTAS.length);
       const filas = hoja.getRange(2, 1, hoja.getLastRow() - 1, ancho).getValues();
       filas.forEach(f => {
-        const fechaHora = String(f[1]);
-        const m = fechaHora.match(/(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2})/);
+        const m = textoFechaHora(f[1]).match(/(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2})/);
         if (!m) return;
         const subtotal = aNumero(f[9]);
         const cantidad = Number(f[7]) || 0;
@@ -1013,6 +1321,11 @@ function generarResumenMes(archivo) {
         if (!porHora[hora]) porHora[hora] = { monto: 0, ordenes: {} };
         porHora[hora].monto += subtotal;
         porHora[hora].ordenes[claveOrden] = true;
+
+        const diaMes = Number(m[1]);
+        if (!porFecha[diaMes]) porFecha[diaMes] = { monto: 0, ordenes: {} };
+        porFecha[diaMes].monto += subtotal;
+        porFecha[diaMes].ordenes[claveOrden] = true;
 
         const pts = Number(f[12]) || 0;
         if (pts > 0) { canjes++; puntosCanjeados += pts; }
@@ -1043,78 +1356,36 @@ function generarResumenMes(archivo) {
     .sort((a, b) => b.cantidad - a.cantidad || b.monto - a.monto);
   const dias = porDia.map((d, i) => ({ dia: DIAS_SEMANA[i], monto: d.monto, ordenes: Object.keys(d.ordenes).length }));
   const ordenDias = [1, 2, 3, 4, 5, 6, 0].map(i => dias[i]); // lunes a domingo
-  const horas = Object.keys(porHora).sort()
-    .map(h => ({ hora: `${h}:00`, monto: porHora[h].monto, ordenes: Object.keys(porHora[h].ordenes).length }));
+  // Los días y las horas sin ventas que quedan en medio van en cero, para que las gráficas no los brinquen
+  const seguidos = (grupo, desde, etiqueta) => {
+    const claves = Object.keys(grupo).map(Number);
+    const lista = [];
+    if (!claves.length) return lista;
+    for (let n = desde || Math.min.apply(null, claves); n <= Math.max.apply(null, claves); n++) {
+      const g = grupo[n] || grupo[String(n).padStart(2, "0")] || { monto: 0, ordenes: {} };
+      lista.push(Object.assign(etiqueta(n), { monto: g.monto, ordenes: Object.keys(g.ordenes).length }));
+    }
+    return lista;
+  };
+  const horas = seguidos(porHora, null, n => ({ hora: `${String(n).padStart(2, "0")}:00` }));
+  const fechas = seguidos(porFecha, 1, n => ({ dia: String(n) }));
   const mejorDia = dias.slice().sort((a, b) => b.monto - a.monto)[0];
   const horaPico = horas.slice().sort((a, b) => b.ordenes - a.ordenes || b.monto - a.monto)[0];
   const topGastos = Object.keys(conceptos).map(c => ({ concepto: c, monto: conceptos[c] }))
     .sort((a, b) => b.monto - a.monto);
 
-  // ---- Escribir la pestaña ----
-  let hoja = archivo.getSheetByName(HOJA_RESUMEN);
-  if (!hoja) hoja = archivo.insertSheet(HOJA_RESUMEN, 0);
-  hoja.clear();
-
-  const bloques = [];
-  const agregar = (filas, titulo) => bloques.push({ titulo: titulo, filas: filas });
+  const mes = archivo.getName().replace(PREFIJO_ARCHIVO, "");
   const actualizado = Utilities.formatDate(new Date(), ZONA_HORARIA, "dd/MM/yyyy HH:mm");
+  const mejorDiaConVentas = mejorDia && mejorDia.monto > 0 ? mejorDia : null;
 
-  agregar([
-    ["Ventas totales", totalVentas],
-    ["Órdenes", numOrdenes],
-    ["Ticket promedio", ticketPromedio],
-    ["Gastos totales", totalGastos],
-    ["Neto (ventas - gastos)", totalVentas - totalGastos],
-    ["Canjes de lealtad", canjes],
-    ["Puntos canjeados", puntosCanjeados]
-  ], "Resumen general");
-  agregar([
-    ["Efectivo", porMetodo.Efectivo],
-    ["Tarjeta", porMetodo.Tarjeta],
-    ["Transferencia", porMetodo.Transferencia],
-    ["Gastos con efectivo", -gastosPorMetodo.Efectivo],
-    ["Gastos con tarjeta", -gastosPorMetodo.Tarjeta],
-    ["Efectivo neto", porMetodo.Efectivo - gastosPorMetodo.Efectivo]
-  ], "Por método de pago");
-  agregar([["Producto", "Piezas", "Ventas"]].concat(
-    topProductos.slice(0, 15).map(p => [p.nombre, p.cantidad, p.monto])
-  ), "Productos más vendidos (top 15)");
-  agregar([["Día", "Órdenes", "Ventas"]].concat(
-    ordenDias.map(d => [d.dia, d.ordenes, d.monto])
-  ), "Ventas por día de la semana");
-  agregar([["Hora", "Órdenes", "Ventas"]].concat(
-    horas.map(h => [h.hora, h.ordenes, h.monto])
-  ), "Ventas por hora");
-  agregar([["Concepto", "Monto"]].concat(
-    topGastos.slice(0, 10).map(g => [g.concepto, g.monto])
-  ), "Gastos principales (top 10)");
-
-  hoja.getRange(1, 1).setValue(`📊 Resumen de ${archivo.getName().replace(PREFIJO_ARCHIVO, "")}`)
-    .setFontWeight("bold").setFontSize(14);
-  hoja.getRange(2, 1).setValue(`Actualizado: ${actualizado}`).setFontColor("#777777");
-
-  let fila = 4;
-  bloques.forEach(b => {
-    hoja.getRange(fila, 1).setValue(b.titulo).setFontWeight("bold").setBackground("#6B4F3A").setFontColor("#ffffff");
-    fila++;
-    if (b.filas.length) {
-      const ancho = Math.max.apply(null, b.filas.map(r => r.length));
-      const normalizadas = b.filas.map(r => r.concat(Array(ancho - r.length).fill("")));
-      hoja.getRange(fila, 1, normalizadas.length, ancho).setValues(normalizadas);
-      // Montos con formato de dinero (última columna de cada bloque, excepto conteos)
-      hoja.getRange(fila, ancho, normalizadas.length, 1).setNumberFormat("$#,##0.00");
-      fila += normalizadas.length;
-    }
-    fila++;
+  dibujarResumen(obtenerHojaResumen(archivo), {
+    mes, actualizado, totalVentas, totalGastos, numOrdenes, ticketPromedio, canjes, puntosCanjeados,
+    mejorDia: mejorDiaConVentas, horaPico, porMetodo, gastosPorMetodo,
+    topProductos, topGastos, fechas, ordenDias, horas
   });
-  // Conteos sin signo de pesos
-  // Filas 6 (Órdenes), 10 (Canjes) y 11 (Puntos canjeados) del bloque "Resumen general"
-  hoja.getRange(6, 2).setNumberFormat("0");
-  hoja.getRange(10, 2, 2, 1).setNumberFormat("0");
-  hoja.autoResizeColumns(1, 3);
 
   return {
-    mes: archivo.getName().replace(PREFIJO_ARCHIVO, ""),
+    mes: mes,
     url: archivo.getUrl(),
     actualizado: actualizado,
     totalVentas: totalVentas,
@@ -1124,10 +1395,175 @@ function generarResumenMes(archivo) {
     totalGastos: totalGastos,
     neto: totalVentas - totalGastos,
     topProductos: topProductos.slice(0, 5),
-    mejorDia: mejorDia && mejorDia.monto > 0 ? mejorDia : null,
+    mejorDia: mejorDiaConVentas,
     horaPico: horaPico || null,
     canjes: canjes
   };
+}
+
+/** Pestaña del resumen. Si el archivo la trae con el nombre anterior, se renombra en vez de crear otra. */
+function obtenerHojaResumen(archivo) {
+  const hoja = archivo.getSheetByName(HOJA_RESUMEN);
+  if (hoja) return hoja;
+  const anterior = archivo.getSheetByName(HOJA_RESUMEN_ANTERIOR);
+  return anterior ? anterior.setName(HOJA_RESUMEN) : archivo.insertSheet(HOJA_RESUMEN, 0);
+}
+
+/**
+ * Dibuja la pestaña del resumen como un reporte: título, números principales, gráficas y tablas.
+ * Cada vez se borra y se vuelve a dibujar completa.
+ *
+ * Son dos mitades del mismo ancho (420 pixeles) separadas por una columna angosta:
+ *   A margen | B C D mitad izquierda | E separación | F G H I mitad derecha | J margen
+ */
+function dibujarResumen(hoja, r) {
+  const IZQUIERDA = { col: 2, columnas: 3 };
+  const DERECHA = { col: 6, columnas: 4 };
+  const ANCHOS = [16, 220, 90, 110, 28, 130, 97, 97, 96, 16];
+  const ANCHO_MITAD = 420;
+  const ALTO_FILA = 21;
+
+  // clear() no quita las gráficas ni separa las celdas combinadas de la vez anterior
+  hoja.getCharts().forEach(g => hoja.removeChart(g));
+  const todo = hoja.getRange(1, 1, hoja.getMaxRows(), hoja.getMaxColumns());
+  todo.breakApart();
+  hoja.clear();
+
+  hoja.setHiddenGridlines(true);
+  hoja.setTabColor(COLOR.ciruelaOscuro);
+  hoja.setRowHeights(1, hoja.getMaxRows(), ALTO_FILA);
+  ANCHOS.forEach((ancho, i) => hoja.setColumnWidth(i + 1, ancho));
+  todo.setFontFamily(FUENTE_TEXTO).setFontSize(10).setFontColor(COLOR.tinta).setVerticalAlignment("middle");
+
+  // ---- Título ----
+  hoja.getRange(1, 1, 2, ANCHOS.length).setBackground(COLOR.ciruela).setFontColor(COLOR.blanco);
+  hoja.getRange(1, 2).setValue(`Resumen de ${r.mes}`)
+    .setFontFamily(FUENTE_TITULOS).setFontWeight("bold").setFontSize(18);
+  hoja.getRange(2, 2).setValue(`Actualizado: ${r.actualizado}. Esta hoja se rehace sola, escribe tus notas en otra pestaña.`)
+    .setVerticalAlignment("top");
+  hoja.setRowHeight(1, 46);
+  hoja.setRowHeight(2, 28);
+
+  // ---- Números principales: dos filas de cuatro recuadros ----
+  const recuadro = (fila, col, columnas, rotulo, valor, formato, destacado) => {
+    const arriba = hoja.getRange(fila, col, 1, columnas);
+    const abajo = hoja.getRange(fila + 1, col, 1, columnas);
+    if (columnas > 1) [arriba, abajo].forEach(c => c.merge());
+    hoja.getRange(fila, col, 2, columnas)
+      .setBackground(destacado ? COLOR.ciruelaOscuro : COLOR.rosaClaro).setHorizontalAlignment("center")
+      // El borde blanco separa este recuadro del vecino
+      .setBorder(null, true, null, true, null, null, COLOR.blanco, SpreadsheetApp.BorderStyle.SOLID_THICK);
+    arriba.setValue(rotulo).setFontColor(destacado ? COLOR.blanco : COLOR.gris).setVerticalAlignment("bottom");
+    abajo.setNumberFormat(formato).setValue(valor).setVerticalAlignment("top")
+      .setFontFamily(FUENTE_TITULOS).setFontWeight("bold").setFontSize(18)
+      .setFontColor(destacado ? COLOR.blanco : COLOR.tinta);
+  };
+  recuadro(4, 2, 1, "Ventas", r.totalVentas, PESOS);
+  recuadro(4, 3, 2, "Gastos", r.totalGastos, PESOS);
+  recuadro(4, 6, 2, "Neto (ventas menos gastos)", r.totalVentas - r.totalGastos, PESOS, true);
+  recuadro(4, 8, 2, "Ticket promedio", r.ticketPromedio, PESOS);
+  recuadro(7, 2, 1, "Órdenes", r.numOrdenes, ENTERO);
+  recuadro(7, 3, 2, "Mejor día", r.mejorDia ? r.mejorDia.dia : "—", TEXTO);
+  recuadro(7, 6, 2, "Hora pico", r.horaPico ? r.horaPico.hora : "—", TEXTO);
+  recuadro(7, 8, 2, `Canjes (${r.puntosCanjeados} puntos)`, r.canjes, ENTERO);
+  [4, 7].forEach(f => { hoja.setRowHeight(f, 28); hoja.setRowHeight(f + 1, 40); });
+  [3, 6, 9].forEach(f => hoja.setRowHeight(f, f === 6 ? 8 : 16));
+
+  // ---- Tablas ----
+  const PESOS_O_RAYA = '$#,##0.00;-$#,##0.00;"–"';
+  const ENTERO_O_RAYA = '0;-0;"–"';
+  // Cada tabla llena el ancho de su mitad: si trae menos columnas, la primera se ensancha.
+  // `formatos` va antes que los valores para que "13:00" se quede como texto.
+  // Devuelve en qué filas quedó, para las gráficas y para saber dónde sigue la siguiente.
+  const tabla = (fila, mitad, titulo, encabezados, formatos, renglones, conTotal) => {
+    const extra = mitad.columnas - encabezados.length;
+    const acomodar = (f, relleno) => [f[0]].concat(Array(extra).fill(relleno), f.slice(1));
+    const celdas = [encabezados].concat(renglones).map(f => acomodar(f, ""));
+    const rango = hoja.getRange(fila + 1, mitad.col, celdas.length, mitad.columnas);
+    const ultima = fila + celdas.length;
+
+    hoja.getRange(fila, mitad.col).setValue(titulo)
+      .setFontFamily(FUENTE_TITULOS).setFontWeight("bold").setFontSize(12).setFontColor(COLOR.ciruelaOscuro);
+    rango.setNumberFormats(celdas.map(() => acomodar(formatos, TEXTO))).setValues(celdas)
+      .setHorizontalAlignment("right").setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP)
+      .setBorder(null, null, true, null, null, true, COLOR.rosa, SpreadsheetApp.BorderStyle.SOLID);
+    hoja.getRange(fila + 1, mitad.col, celdas.length, 1).setHorizontalAlignment("left");
+    if (extra > 0) hoja.getRange(fila + 1, mitad.col, celdas.length, extra + 1).mergeAcross();
+    hoja.getRange(fila + 1, mitad.col, 1, mitad.columnas).setFontWeight("bold").setFontColor(COLOR.gris);
+    if (conTotal) hoja.getRange(ultima, mitad.col, 1, mitad.columnas).setFontWeight("bold").setBackground(COLOR.rosaClaro);
+    hoja.setRowHeight(fila, 30);
+    hoja.setRowHeights(fila + 1, celdas.length, 24);
+    return { encabezado: fila + 1, filas: celdas.length, siguiente: ultima + 2 };
+  };
+
+  // Con ventas se aparta lugar arriba para las gráficas; sin ventas no hay nada que graficar
+  const hayVentas = r.fechas.length > 0;
+  const FILA_GRAFICAS = 10;
+  const filasGraficaMes = 11;
+  const filasGraficasChicas = 12;
+  let fila = hayVentas ? FILA_GRAFICAS + filasGraficaMes + filasGraficasChicas : FILA_GRAFICAS;
+
+  const productos = r.topProductos.slice(0, 15).map(p => [p.nombre, p.cantidad, p.monto]);
+  const tablaProductos = tabla(fila, IZQUIERDA, "Productos más vendidos", ["Producto", "Piezas", "Ventas"], [TEXTO, ENTERO, PESOS],
+    productos.length ? productos : [["Todavía no hay ventas", "", ""]]);
+
+  const metodos = ["Efectivo", "Tarjeta", "Transferencia"]
+    .map(m => [m, r.porMetodo[m], r.gastosPorMetodo[m] || 0]);
+  const sinMetodo = r.totalVentas - metodos.reduce((suma, m) => suma + m[1], 0);
+  if (Math.abs(sinMetodo) >= 0.005) metodos.push(["Otro", sinMetodo, 0]);
+  metodos.push(["Total", r.totalVentas, r.totalGastos]);
+  const tablaMetodos = tabla(fila, DERECHA, "Por método de pago", ["Método", "Ventas", "Gastos", "Neto"], [TEXTO, PESOS_O_RAYA, PESOS_O_RAYA, PESOS_O_RAYA],
+    metodos.map(m => m.concat(m[1] - m[2])), true);
+
+  const gastos = r.topGastos.slice(0, 10).map(g => [g.concepto, g.monto]);
+  const otrosGastos = r.topGastos.slice(10);
+  if (otrosGastos.length) {
+    gastos.push([`Otros ${otrosGastos.length} conceptos`, otrosGastos.reduce((suma, g) => suma + g.monto, 0)]);
+  }
+  const tablaGastos = tabla(tablaMetodos.siguiente, DERECHA, "En qué se gastó", ["Concepto", "Monto"], [TEXTO, PESOS],
+    gastos.length ? gastos : [["Todavía no hay gastos", ""]]);
+  if (!hayVentas) return;
+
+  fila = Math.max(tablaProductos.siguiente, tablaGastos.siguiente);
+  const porFecha = tabla(fila, IZQUIERDA, "Día por día", ["Día del mes", "Órdenes", "Ventas"], [TEXTO, ENTERO_O_RAYA, PESOS_O_RAYA],
+    r.fechas.map(f => [f.dia, f.ordenes, f.monto]));
+  const porDia = tabla(fila, DERECHA, "Por día de la semana", ["Día", "Órdenes", "Ventas"], [TEXTO, ENTERO_O_RAYA, PESOS_O_RAYA],
+    r.ordenDias.map(d => [d.dia, d.ordenes, d.monto]));
+  const porHora = tabla(porDia.siguiente, DERECHA, "Por hora", ["Hora", "Órdenes", "Ventas"], [TEXTO, ENTERO_O_RAYA, PESOS_O_RAYA],
+    r.horas.map(h => [h.hora, h.ordenes, h.monto]));
+
+  // ---- Gráficas: leen de las tablas de abajo ----
+  const grafica = (filaGrafica, col, ancho, alto, titulo, datos, colNombres, colValores, formato) => {
+    try {
+      hoja.insertChart(hoja.newChart().asColumnChart()
+        .addRange(hoja.getRange(datos.encabezado, colNombres, datos.filas, 1))
+        .addRange(hoja.getRange(datos.encabezado, colValores, datos.filas, 1))
+        .setNumHeaders(1)
+        .setPosition(filaGrafica, col, 0, 0)
+        .setOption("width", ancho)
+        .setOption("height", alto)
+        .setOption("title", titulo)
+        .setOption("titleTextStyle", { color: COLOR.ciruelaOscuro, fontName: FUENTE_TITULOS, fontSize: 16, bold: true })
+        .setOption("colors", [COLOR.ciruela])
+        .setOption("legend", { position: "none" })
+        .setOption("bar", { groupWidth: "65%" })
+        .setOption("hAxis", { textStyle: { color: COLOR.gris, fontSize: 11 } })
+        .setOption("vAxis", {
+          format: formato, minValue: 0,
+          textStyle: { color: COLOR.gris, fontSize: 11 }, gridlines: { color: COLOR.rosaClaro }
+        })
+        .build());
+    } catch (e) {
+      // Los números ya están escritos: que falte una gráfica no debe tirar el resumen
+      hoja.getRange(filaGrafica, col).setValue(`No se pudo dibujar la gráfica "${titulo}": ${e}`).setFontColor(COLOR.gris);
+    }
+  };
+  const anchoTotal = ANCHO_MITAD * 2 + ANCHOS[4];
+  grafica(FILA_GRAFICAS, 2, anchoTotal, (filasGraficaMes - 1) * ALTO_FILA, "Ventas de cada día del mes", porFecha, 2, 4, "$#,##0");
+  const filaChicas = FILA_GRAFICAS + filasGraficaMes;
+  const altoChicas = (filasGraficasChicas - 1) * ALTO_FILA;
+  grafica(filaChicas, 2, ANCHO_MITAD, altoChicas, "Ventas por día de la semana", porDia, 6, 9, "$#,##0");
+  grafica(filaChicas, 6, ANCHO_MITAD, altoChicas, "Órdenes por hora", porHora, 6, 8, "0");
 }
 
 /** Lo ejecuta el activador diario: actualiza el resumen del mes (y el del mes pasado el día 1) */
@@ -1182,6 +1618,8 @@ function prepararTodo() {
   // (no envían ningún correo)
   MailApp.getRemainingDailyQuota();
   ScriptApp.getProjectTriggers();
+
+  darFormatoProfesional();
 
   Logger.log(`Archivo del mes: ${archivo.getName()} → ${archivo.getUrl()}`);
   Logger.log(`Pestaña de esta semana: ${nombreHojaSemana(ahora)}`);
