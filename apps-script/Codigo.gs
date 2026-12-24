@@ -1148,7 +1148,7 @@ const ASPECTO_HOJAS = {
     reglas: [
       { donde: "E2:E", si: '=E2="listo"', fondo: COLOR.verdeClaro, letra: COLOR.verde },
       { donde: "E2:E", si: '=E2="preparando"', fondo: COLOR.ambarClaro, letra: COLOR.ambar },
-      { donde: "A2:G", si: "=(-1)^$B2=-1", fondo: COLOR.rosaClaro }
+      { donde: "A2:G", si: FRANJA_POR_RENGLON, fondo: COLOR.rosaClaro }
     ]
   },
 
@@ -1549,6 +1549,7 @@ function dibujarResumen(hoja, r) {
         .addRange(hoja.getRange(datos.encabezado, colNombres, datos.filas, 1))
         .addRange(hoja.getRange(datos.encabezado, colValores, datos.filas, 1))
         .setNumHeaders(1)
+        .setOption("useFirstColumnAsDomain", true) // la primera columna son los nombres, aunque sean "1", "2"...
         .setPosition(filaGrafica, col, 0, 0)
         .setOption("width", ancho)
         .setOption("height", alto)
