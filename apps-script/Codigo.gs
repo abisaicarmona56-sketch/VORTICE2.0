@@ -582,6 +582,7 @@ function doPost(e) {
       const nuevoIdGasto = siguienteIdDelDia(hojaGastos, fechaHoyCorta);
 
       hojaGastos.appendRow([nuevoIdGasto, fechaHoraCompleta, concepto, monto, metodo]);
+      SpreadsheetApp.flush();
       return responderJSON({ status: "success", idGasto: nuevoIdGasto });
     }
 
@@ -645,12 +646,17 @@ function doPost(e) {
       descontarStock(maestro, rawData.descuentoInventario);
     }
 
+    // Google junta las escrituras y puede avisar tarde de una falla. flush() las manda ya: si la
+    // venta no se pudo guardar, el error sale aquí y no escondido en los avisos de más abajo.
+    SpreadsheetApp.flush();
+
     // Insumos (vasos, tapas, popotes...). Si algo falla aquí la venta ya quedó guardada,
     // así que el error solo se reporta y nunca se pierde la venta.
     let infoInsumos = { nuevosBajos: [], avisoGerente: { enviado: false, motivo: "" }, error: "" };
     try {
       const consumo = rawData.descuentoInventario ? rawData.descuentoInventario.insumos : null;
       infoInsumos = Object.assign(infoInsumos, descontarInsumos(maestro, consumo));
+      SpreadsheetApp.flush();
     } catch (errInsumos) {
       infoInsumos.error = String(errInsumos);
     }
@@ -665,9 +671,11 @@ function doPost(e) {
 
     // Comanda compartida para la pantalla de preparación. La venta ya quedó guardada: si esto
     // falla se avisa en la página, pero no se responde error (la cobrarían dos veces).
+    SpreadsheetApp.flush();
     let comandaError = "";
     try {
       agregarComanda(nuevoIdVenta, fechaHoraCompleta, nombreFinal, items);
+      SpreadsheetApp.flush();
     } catch (errComanda) {
       comandaError = String(errComanda);
     }
@@ -1264,6 +1272,7 @@ function darFormatoProfesional() {
       const archivo = SpreadsheetApp.openById(id);
       archivo.getSheets().forEach(h => vestir(archivo, h));
       generarResumenMes(archivo);
+      SpreadsheetApp.flush();
       Logger.log(`Listo: ${archivo.getName()} → ${archivo.getUrl()}`);
     } catch (e) {
       fallas.push(`${k}: ${e}`);
@@ -1533,6 +1542,7 @@ function dibujarResumen(hoja, r) {
     r.horas.map(h => [h.hora, h.ordenes, h.monto]));
 
   // ---- Gráficas: leen de las tablas de abajo ----
+  SpreadsheetApp.flush(); // las tablas quedan guardadas antes: así una gráfica con falla no se las lleva
   const grafica = (filaGrafica, col, ancho, alto, titulo, datos, colNombres, colValores, formato) => {
     try {
       hoja.insertChart(hoja.newChart().asColumnChart()
@@ -1553,6 +1563,7 @@ function dibujarResumen(hoja, r) {
           textStyle: { color: COLOR.gris, fontSize: 11 }, gridlines: { color: COLOR.rosaClaro }
         })
         .build());
+      SpreadsheetApp.flush();
     } catch (e) {
       // Los números ya están escritos: que falte una gráfica no debe tirar el resumen
       hoja.getRange(filaGrafica, col).setValue(`No se pudo dibujar la gráfica "${titulo}": ${e}`).setFontColor(COLOR.gris);
